@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#5146e5"/><path d="M10 12v9a10 10 0 0020 0v-3" fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/><circle cx="29.6" cy="10.8" r="3.5" fill="#ffdb78"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 48" fill="none">
+  <defs><linearGradient id="a" x1="3" y1="39" x2="43" y2="4" gradientUnits="userSpaceOnUse"><stop stop-color="#7163ff"/><stop offset=".53" stop-color="#ad87ff"/><stop offset="1" stop-color="#f3b7ff"/></linearGradient></defs>
+  <g stroke="url(#a)" stroke-width="6.4" stroke-linecap="round">
+    <ellipse cx="20" cy="24" rx="11.6" ry="20" transform="rotate(34 20 24)"/>
+    <ellipse cx="32" cy="24" rx="11.6" ry="20" transform="rotate(34 32 24)"/>
+  </g>
+</svg>

@@ -789,6 +789,10 @@ def pdf(req):
         )
 
 
+def landing(req):
+    return FileResponse(ROOT / "web" / "landing.html")
+
+
 def index(req):
     return FileResponse(ROOT / "web" / "index.html")
 
@@ -803,7 +807,8 @@ async def handler(req, exc):
 
 app = Starlette(
     routes=[
-        Route("/", index),
+        Route("/", landing),
+        Route("/app", index),
         Route("/mode", config),
         Route("/api/{action}", api, methods=["POST"]),
         Route("/pdf/{id:int}", pdf),

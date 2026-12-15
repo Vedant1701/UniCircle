@@ -90,13 +90,12 @@ function modal(title, body) {
 function signIn(verify = false) {
   document.title = "UniCircle • Student sign in";
   root.innerHTML = `<div class="login">
- <section class="scene">${brand}
- <div class="pitch"><h1>Your campus,<br>in one <span>circle.<svg viewBox="0 0 200 18"><path d="M4 15 Q80 -4 194 10 Q89 5 25 17" fill="#ffda79"/></svg></span></h1>
- <p>Share notes, find events and connect with<br class="wide"> students across your university.</p></div></section>
- <section class="signin"><div class="entry">${brand}
+ <a href="/" aria-label="UniCircle home">${brand}</a>
+ <div class="scene" aria-hidden="true"><img src="/static/knot.webp" alt=""></div>
+ <section class="signin"><div class="entry">
  <div class="badge">${icon(verify ? "mail" : "cap")}</div>
- <h2>${verify ? "Check your inbox" : "Student sign in"}</h2>
- <p>${verify ? "If your details match the enrollment roster, a six-digit code will arrive at " + esc(email) + ". It expires in 5 minutes." : "Use your university credentials to continue."}</p>
+ <h2>${verify ? (demo ? "Check your terminal" : "Check your inbox") : "Student sign in"}</h2>
+ <p>${verify ? (demo ? "If your details match, enter the six-digit code from your local server terminal within five minutes." : "If your details match the enrollment roster, a six-digit code will arrive at " + esc(email) + ". It expires in 5 minutes.") : "Use your university credentials to continue."}</p>
  ${
    verify
      ? `<form id="verify">${input("code", "Verification code", "text", "", 'pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"')}

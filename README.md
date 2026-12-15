@@ -2,11 +2,21 @@
 
 A local-first student community pilot with a university notes library. The browser UI uses HTML, CSS and JavaScript. Python, Starlette, Uvicorn and SQLite serve the app and persist the data. No separate database server or frontend build is needed.
 
+## The 3D landing page
+
+Open the homepage and drag the iridescent loop to turn it. Scroll to move the camera and lighting, choose a feature to see its preview, or use the pause control. Reduced-motion preferences and browsers without WebGL2 use a local render of the same sculpture. The WebGL loop stops while the scene is offscreen or the tab is hidden.
+
+The landing page is at `/`. Select **Student login** or **Get started** to open the existing university verification flow at `/app`. No login data is collected in the landing page itself.
+
+- Edit the layout, appearance and Three.js scene in `web/landing.html`, `web/landing.css` and `web/landing.js`.
+- Run `python export_landing.py` to create a standalone `UniCircle-3D.html` with the code, graphics, font and notices embedded. Open it directly in a browser to preview offline. Its login buttons explain how to reach the separate local app.
+- Three.js 0.180.0 and Plus Jakarta Sans are included locally. See `web/THIRD-PARTY.txt` for their licenses. No Node.js installation, graphics downloads or API keys are needed to view the page.
+
 ## Run the demo on Windows
 
 1. Install 64-bit Python 3.12 and extract the whole ZIP.
 2. Double-click **Start-UniCircle.cmd**. The first run downloads dependencies into a local virtual environment. Leave that window open.
-3. Visit [http://127.0.0.1:8080](http://127.0.0.1:8080). Use that exact address.
+3. Visit [http://127.0.0.1:8080](http://127.0.0.1:8080). Use that exact address. Click **Student login**.
 4. Enter **vedant@sppu.example** and **20260001**. Click **Send verification code**. Read the six-digit code from the terminal and enter it within five minutes.
 5. Stop the server with Ctrl+C. Local data persists across restarts.
 
@@ -86,6 +96,7 @@ python -m pip install -r requirements-test.txt
 python -m unittest -v test_app test_live
 python -m playwright install chromium
 python browser_test.py
+python landing_test.py
 ~~~
 
 The tests use temporary data. Live-mode tests use a mocked SMTP transport. The browser test launches a temporary demo server on port 8080. See TEST-RESULTS.md for coverage.

@@ -18,7 +18,7 @@ def test(p, proc, tmp):
         t.set_default_timeout(4000)
         t.on("pageerror", lambda e: errors.append(str(e)))
         t.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-        t.goto(url)
+        t.goto(url + "/app")
         t.locator("[name=email]").wait_for()
 
         def snap(n):

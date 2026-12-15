@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#080811" />
+    <meta
+      name="description"
+      content="Find subject notes, discover college events and talk with verified students on UniCircle."
+    />
+    <title>UniCircle — Your campus. One circle.</title>
+    <link rel="icon" href="/static/logo.svg" />
+    <link rel="stylesheet" href="/static/landing.css" />
+  </head>
+  <body>
+    <!-- Shared line icons stay sharp at every pixel ratio. -->
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </symbol>
+        <symbol id="up" viewBox="0 0 24 24">
+          <path d="M5 19 19 5M6 5h13v13" />
+        </symbol>
+        <symbol id="down" viewBox="0 0 24 24">
+          <path d="M12 3v17m-7-7 7 7 7-7" />
+        </symbol>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+          <path d="M5 9q2-.6 4 .3m-4 3q2-.6 4 .3" />
+        </symbol>
+        <symbol id="chat" viewBox="0 0 24 24">
+          <path
+            d="M20.5 15A9.5 9.5 0 1 0 4 17l-1 4 5-1a9.5 9.5 0 0 0 12.5-5Z"
+          />
+          <path d="M7.9 12h.1m4 0h.1m4 0h.1" stroke-width="2.8" />
+        </symbol>
+        <symbol id="people" viewBox="0 0 24 24">
+          <circle cx="9" cy="7.5" r="4" />
+          <path
+            d="M2 20v-1a6 6 0 0 1 6-5h2a6 6 0 0 1 6 5v1m0-16a4 4 0 0 1 0 7m2 3q4 1 4 6"
+          />
+        </symbol>
+        <symbol id="ticket" viewBox="0 0 24 24">
+          <path
+            d="M2 6q0-2 2-2h16q2 0 2 2v3a3 3 0 0 0 0 6v3q0 2-2 2H4q-2 0-2-2v-3a3 3 0 0 0 0-6Z"
+          />
+          <path d="M15 4v3m0 4v2m0 4v3" />
+        </symbol>
+        <symbol id="cap" viewBox="0 0 24 24">
+          <path d="m1 9 11-5 11 5-11 5ZM5 11v5q7 6 14 0v-5m3-1v7" />
+        </symbol>
+        <symbol id="shield" viewBox="0 0 24 24">
+          <path
+            d="m12 2 8 3c.5 8-1 13-8 17C5 18 3.5 13 4 5Zm-3.5 10 2.5 2.5 5-5"
+          />
+        </symbol>
+        <symbol id="id" viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <circle cx="8" cy="10" r="2" />
+          <path d="M5 16q3-5 6 0m3-6h5m-5 4h4" />
+        </symbol>
+        <symbol id="mail" viewBox="0 0 24 24">
+          <rect x="2" y="4" width="20" height="16" rx="3" />
+          <path d="m3 6 9 7 9-7" />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path stroke-width="3.25" d="M8 5v14m8-14v14" />
+        </symbol>
+        <symbol id="play" viewBox="0 0 24 24">
+          <path fill="currentColor" d="m7 4 12 8-12 8Z" />
+        </symbol>
+        <symbol id="spark" viewBox="0 0 24 24">
+          <path
+            d="M12 1C11 10 10 11 1 12c9 1 10 2 11 11 1-9 2-10 11-11-9-1-10-2-11-11Z"
+            fill="currentColor"
+            stroke="none"
+          />
+        </symbol>
+        <symbol id="save" viewBox="0 0 24 24">
+          <path d="M6 3h12v18l-6-4-6 4Z" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="wrap mast">
+        <a class="wordmark" href="#home" aria-label="UniCircle home"
+          ><img src="/static/logo.svg" alt="" />UniCircle</a
+        >
+        <nav aria-label="Main" id="menu">
+          <a href="#home" aria-current="location">Home</a>
+          <a href="#features">Features</a>
+          <a href="#how">How it works</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <div class="access">
+          <a class="sign" href="/app"
+            >Student login <svg><use href="#up" /></svg
+          ></a>
+          <button
+            class="mobile"
+            aria-controls="menu"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="home">
+        <div class="space" aria-hidden="true"><canvas id="stars"></canvas></div>
+        <div class="wrap stage">
+          <div class="intro">
+            <div class="eyebrow">
+              <span class="pulse"></span> Verified student network
+            </div>
+            <h1>Your campus.<br /><span>One circle.</span></h1>
+            <p>
+              Share notes, discover events and meet students across colleges.
+              All in one verified community.
+            </p>
+            <div class="actions">
+              <a class="btn main" href="/app"
+                >Get started <svg><use href="#arrow" /></svg
+              ></a>
+              <a class="btn quiet" href="#features"
+                >Explore features <svg><use href="#down" /></svg
+              ></a>
+            </div>
+          </div>
+          <div class="art">
+            <div class="aura"></div>
+            <div class="orbit outer"></div>
+            <div class="orbit inner"></div>
+            <div class="object">
+              <img
+                class="still"
+                src="/static/knot.webp"
+                alt=""
+                fetchpriority="high"
+              />
+              <canvas id="sculpture" aria-hidden="true"></canvas>
+            </div>
+            <div class="satellites" aria-hidden="true">
+              <i class="glass cap"
+                ><svg><use href="#cap" /></svg
+              ></i>
+              <i class="glass note"
+                ><svg><use href="#book" /></svg
+              ></i>
+              <i class="glass chat"
+                ><svg><use href="#chat" /></svg
+              ></i>
+              <i class="pop a"></i><i class="pop b"></i><i class="pop c"></i>
+              <svg class="shine one"><use href="#spark" /></svg
+              ><svg class="shine two"><use href="#spark" /></svg>
+            </div>
+          </div>
+          <div class="base">
+            <a href="#features" class="scroll"
+              ><span></span>Scroll to explore</a
+            >
+            <div class="scene-tools" hidden>
+              <span
+                ><svg viewBox="0 0 24 24">
+                  <path d="M6 6C-2 8-1 15 9 17c12 2 20-7 7-11m1-3-3 3 3 4" />
+                  <circle cx="11" cy="10" r="2" />
+                </svg>
+                Drag to rotate</span
+              >
+              <button id="toggle" type="button" aria-label="Pause animation">
+                <svg><use href="#pause" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap section" id="features">
+        <div class="reveal">
+          <div class="kicker">
+            <svg><use href="#spark" /></svg> Inside UniCircle
+          </div>
+          <h2>More than a <em>group chat.</em></h2>
+        </div>
+        <div class="showcase reveal">
+          <div class="choices" aria-label="Choose a feature">
+            <button aria-pressed="true" aria-controls="notes" class="choice">
+              <svg><use href="#book" /></svg>
+              <span
+                >Subject notes<small
+                  >Find notes by subject, save a PDF or share your own revision
+                  guide with your university.</small
+                ></span
+              ><svg><use href="#arrow" /></svg>
+            </button>
+            <button aria-pressed="false" aria-controls="events" class="choice">
+              <svg><use href="#ticket" /></svg>
+              <span
+                >Campus events<small
+                  >Discover college-approved events, reserve a place and show
+                  your QR ticket at the door.</small
+                ></span
+              ><svg><use href="#arrow" /></svg>
+            </button>
+            <button
+              aria-pressed="false"
+              aria-controls="community"
+              class="choice"
+            >
+              <svg><use href="#people" /></svg>
+              <span
+                >Community<small
+                  >Ask a question in your college feed or reach other campuses
+                  to find project teammates.</small
+                ></span
+              ><svg><use href="#arrow" /></svg>
+            </button>
+            <button
+              aria-pressed="false"
+              aria-controls="messages"
+              class="choice"
+            >
+              <svg><use href="#chat" /></svg>
+              <span
+                >Messaging<small
+                  >Accept a chat request or open a private event room with other
+                  confirmed participants.</small
+                ></span
+              ><svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+          <div class="exhibit" aria-live="polite">
+            <div class="sample" id="notes">
+              <div class="preview">
+                <div class="top">
+                  <svg><use href="#book" /></svg>Notes library<svg>
+                    <use href="#save" />
+                  </svg>
+                </div>
+                <b>Database normalization</b
+                ><small>Database Management Systems</small>
+                <div class="pdf">
+                  <strong>PDF</strong> Unit 3 · Revision notes
+                </div>
+              </div>
+            </div>
+            <div class="sample" id="events" hidden>
+              <div class="preview">
+                <div class="top">
+                  <svg><use href="#ticket" /></svg>Event ticket<svg>
+                    <use href="#shield" />
+                  </svg>
+                </div>
+                <b>Campus Code Sprint</b
+                ><small>Saturday · 10 AM · Seminar Hall A</small>
+                <div class="admit">Admit one <span></span></div>
+              </div>
+            </div>
+            <div class="sample" id="community" hidden>
+              <div class="preview">
+                <div class="top">
+                  <svg><use href="#people" /></svg>Intercollege feed
+                </div>
+                <b>Anyone up for a hackathon?</b
+                ><small
+                  >Our team has two developers. We’re looking for someone who
+                  loves design.</small
+                >
+                <div class="interact">
+                  <svg><use href="#up" /></svg> 12 votes
+                  <svg><use href="#chat" /></svg> 4 replies
+                </div>
+              </div>
+            </div>
+            <div class="sample" id="messages" hidden>
+              <div class="preview">
+                <div class="top">
+                  <svg><use href="#chat" /></svg>Code Sprint · Event room
+                </div>
+                <div class="bubble">Who’s bringing the prototype?</div>
+                <div class="bubble reply">I’ve got it! See you at 10.</div>
+              </div>
+            </div>
+            <span class="example">Feature preview</span>
+          </div>
+        </div>
+      </section>
+      <section id="how" class="wrap section">
+        <div class="reveal">
+          <div class="kicker">
+            <svg><use href="#spark" /></svg> How it works
+          </div>
+          <h2>Meet your <em>circle.</em></h2>
+        </div>
+        <div class="steps reveal">
+          <article>
+            <div>
+              <svg><use href="#id" /></svg><span>01</span>
+            </div>
+            <h3>Enter your details</h3>
+            <p>
+              Use your university email and Permanent Registration Number (PRN)
+              to match your college’s enrollment records.
+            </p>
+          </article>
+          <article>
+            <div>
+              <svg><use href="#mail" /></svg><span>02</span>
+            </div>
+            <h3>Verify your email</h3>
+            <p>
+              Check your university inbox for a six-digit code. Enter it within
+              five minutes to sign in.
+            </p>
+          </article>
+          <article>
+            <div>
+              <svg><use href="#cap" /></svg><span>03</span>
+            </div>
+            <h3>Find your people</h3>
+            <p>
+              Start with a subject you’re studying. Save a classmate’s notes,
+              join a discussion or register for an event.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="wrap section questions reveal" id="faq">
+        <div>
+          <div class="kicker">
+            <svg><use href="#spark" /></svg> FAQ
+          </div>
+          <h2>Good to <em>know.</em></h2>
+        </div>
+        <div class="answers">
+          <details>
+            <summary>Who can join UniCircle?</summary>
+            <p>
+              Students at participating colleges can sign in with their
+              university email, a matching PRN and a one-time code. Your college
+              must have an active enrollment record for you.
+            </p>
+          </details>
+          <details>
+            <summary>Who can read my notes?</summary>
+            <p>
+              Notes are shared with verified students in the same university and
+              age group. You can edit or delete your own notes. Only share
+              material you have permission to distribute.
+            </p>
+          </details>
+          <details>
+            <summary>Can I connect with other colleges?</summary>
+            <p>
+              Yes. Use the intercollege feed to meet students in your age group
+              across campuses. Direct chat is limited to your college and
+              requires an accepted invitation.
+            </p>
+          </details>
+          <details>
+            <summary>How do I get an event ticket?</summary>
+            <p>
+              Register for an approved event in the Events tab. Free events
+              issue a QR ticket immediately. For paid events, your college
+              collects the fee and confirms payment before your ticket appears.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="outro reveal">
+        <h2>See you <em>on campus.</em></h2>
+        <a href="/app" class="btn main"
+          >Enter UniCircle <svg><use href="#arrow" /></svg
+        ></a>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a class="wordmark" href="#home"
+        ><img src="/static/logo.svg" alt="" />UniCircle</a
+      >
+      <span>© 2026 UniCircle</span>
+      <a href="#home" class="back"
+        >Back to top <svg><use href="#up" /></svg
+      ></a>
+    </footer>
+    <script src="/static/three.min.js" defer></script>
+    <script src="/static/landing.js" defer></script>
+  </body>
+</html>

@@ -58,3 +58,13 @@ Offline fee confirmation and ticket release passed
 Proposal, review, registration, QR ticket, check-in, room and logout passed
 Browser checks passed
 ~~~
+
+## 3D redesign verification
+
+The application suite passed again after the redesign. The browser walkthrough passed on the updated student and administrator screens. A separate Chromium run using software WebGL2 exercised the new landing page.
+
+- The 3D canvas rendered, stopped on pause, and changed after resume and drag. The camera and lighting are linked to scroll position. The drawing buffer resized for a phone viewport.
+- The layout passed horizontal overflow and heading checks at 320, 360, 390, 540, 768, 800, 810, 960, 1024, 1280, 1440 and 1920 CSS pixels.
+- The mobile menu, four feature previews, FAQ panels, and links to the email and PRN form worked.
+- A local HTML export rendered interactively with the network offline. A second run with WebGL disabled displayed the static model and kept the feature previews usable.
+- No uncaught page or console errors were recorded in the final browser runs. These checks do not measure hardware frame rates or certify performance on physical mobile devices.
