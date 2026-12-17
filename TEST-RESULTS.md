@@ -1,27 +1,30 @@
-# UniCircle verification • 15 December 2026
+# UniCircle verification • 17 December 2026
 
-The application ran locally with Python 3.12, a fresh virtual environment, SQLite, Uvicorn and Chromium controlled by Playwright. Three independent browser contexts represented two students and one administrator. Test data was synthetic.
+The application ran locally with Python 3.12, a fresh virtual environment, SQLite, Uvicorn and Chromium controlled by Playwright. Four independent browser contexts represented three students and one administrator from two colleges. Test data was synthetic.
 
 | Area | Result | Evidence |
 | --- | --- | --- |
-| Automated suite | 16 passed | Fourteen application tests and two live-mode configuration tests |
+| Automated suite | 20 passed | Eighteen application tests and two live-mode configuration tests |
 | Enrollment | Passed | Unknown, mismatched, inactive and expired identities denied. Import checks the university and exact domain. An invalid import rolls back. |
 | Authentication | Passed | Codes expire, rotation invalidates previous codes, five failed attempts exhaust a challenge, replay fails and request limits apply. |
 | Authorization | Passed | Guest actions denied. Revocation, session expiry, logout, origin checks, ownership, college, cohort and university restrictions exercised. |
 | Notes | Passed | Subject creation and filtering, search, bookmark, text and PDF downloads, PDF conversion, edit, delete, invalid files and moderation |
 | Community | Passed | College and network visibility, votes, replies, reports and college-scoped removal |
 | Messaging | Passed | Consent, invitation decline, two-way delivery, event rooms, participant restrictions, blocking and unblocking |
-| Events | Passed | Proposals, admin review, denial of self-approval, competing last-seat requests, fee confirmation, ticket release, check-in and duplicate rejection |
-| Browser | Passed | Sign-in and library at 390, 1120 and 1360 pixels, plus workflows across three sessions. No uncaught page or console errors in the final walkthrough. |
+| My college | Passed | Two separate campus calendars and post feeds, university and cohort isolation, category filters, search, navigation, registration and cancellation |
+| Events | Passed | Proposals, admin approval and rejection, denial of self-approval, competing last-seat requests, fee confirmation, ticket release, check-in and duplicate rejection |
+| Browser | Passed | Sign-in and the student dashboard at 360, 390, 1120 and 1360 pixels, with additional calendar checks at 320, 768 and 1024 pixels. No uncaught page or console errors in the final walkthrough. |
 | QR | Passed | An independent jsQR decoder read the rendered ticket image and returned its issued value. The browser test enters the ticket code for attendance. |
 | Live-mode wiring | Passed with simulated transport | Imported a disposable CSV roster and checked the SMTP recipient, cookie attributes and live isolation. Unconfigured server startup refused. |
 
-## Corrections verified
+## Changes verified in this release
 
-- Replaced an unsupported middleware registration method that blocked startup.
-- Adjusted the login illustration after a desktop overlap and rechecked the layout.
-- Opened the new direct conversation after a user accepts an invitation, including when an event room was already available.
-- Gave the pending payment status its own element and reran the fee confirmation sequence.
+- Reproduced the old “Check starts.” response with missing and past timestamps. The same request succeeded with a valid future timestamp. The screenshot does not include the original date, so its precise value is unknown.
+- Verified both allowed date boundaries and invalid inputs. A past date and one more than 366 days ahead triggered feedback beside the field. The form retained the entered description. A browser in Los Angeles submitted a 3.30 pm IST event and a browser in India displayed it at 3.30 pm IST. A second, mobile submission used the suggested time and reached the admin review queue.
+- Confirmed that the authenticated roster identity controls access even when the request names a different college. The campus endpoint excludes network posts and pending proposals. Approved activities become visible to the correct audience, and a lapsed proposal cannot be approved.
+- Verified **My events** for submissions, approval, rejection and ticket release. Tested the ticket from the same page as the 3D model. The QR code draws in its own dialog. Verified organizer and attendee opened the same named event room in a multi-event calendar.
+- Upgraded a disposable database without an event category column twice. The ticket code and record counts remained stable. Demo fixtures are separate from live enrollment.
+- Split the dashboard queries by section and batched comment and attendance reads. In the fresh demo, the signed-in Community response was 1,941 bytes versus 5,471 bytes for the combined state of that same account, a 65% reduction in uncompressed JSON bytes. This comparison measures one fixture and does not estimate production latency.
 
 ## Limits of the evidence
 
@@ -40,21 +43,26 @@ test_notes_ownership_uni_and_age_scoping (test_app.TestCampus.test_notes_ownersh
 test_otp_replay_expiry_and_attempts (test_app.TestCampus.test_otp_replay_expiry_and_attempts) ... ok
 test_paid_registration_offline_confirmation (test_app.TestCampus.test_paid_registration_offline_confirmation) ... ok
 test_pdf_conversion_and_download (test_app.TestCampus.test_pdf_conversion_and_download) ... ok
+test_private_calendar_and_campus_posts (test_app.TestCampus.test_private_calendar_and_campus_posts) ... ok
+test_proposal_boundaries_and_feedback (test_app.TestCampus.test_proposal_boundaries_and_feedback) ... ok
 test_report_routing (test_app.TestCampus.test_report_routing) ... ok
 test_review_qr_attendance_rooms (test_app.TestCampus.test_review_qr_attendance_rooms) ... ok
 test_revocation_logout_origin (test_app.TestCampus.test_revocation_logout_origin) ... ok
 test_roster_match_and_expiry (test_app.TestCampus.test_roster_match_and_expiry) ... ok
+test_schema_upgrade_preserves_tickets_and_demo (test_app.TestCampus.test_schema_upgrade_preserves_tickets_and_demo) ... ok
+test_scoped_dashboard_payloads (test_app.TestCampus.test_scoped_dashboard_payloads) ... ok
 test_live_flow (test_live.TestLive.test_live_flow) ... ok
 test_refuses_unconfigured_start (test_live.TestLive.test_refuses_unconfigured_start) ... ok
 
 ----------------------------------------------------------------------
-Ran 16 tests in 5.113s
+Ran 20 tests in 3.818s
 
 OK
-
+College-only feeds, events, search, categories, cancellation, mobile layouts and agenda passed
 Notes, downloads, search, saved, edit, report, moderation, delete passed
 Feed, vote, comment, invitations and two-way messages passed
 Offline fee confirmation and ticket release passed
+Default mobile proposal, rejection, vote changes, moderation and blocking passed
 Proposal, review, registration, QR ticket, check-in, room and logout passed
 Browser checks passed
 ~~~
@@ -63,8 +71,8 @@ Browser checks passed
 
 The application suite passed again after the redesign. The browser walkthrough passed on the updated student and administrator screens. A separate Chromium run using software WebGL2 exercised the new landing page.
 
-- The 3D canvas rendered, stopped on pause, and changed after resume and drag. The camera and lighting are linked to scroll position. The drawing buffer resized for a phone viewport.
+- The 3D canvas rendered, stopped on pause, and changed after resume and drag. The camera and lighting are linked to scroll position. The stage stayed centered for the first 200 pixels of a desktop scroll. The drawing buffer resized for a phone viewport. A separate 390 × 844 Chromium touch emulation captured four horizontal moves with no page scroll. A vertical swipe over the model scrolled the page by 175 pixels.
 - The layout passed horizontal overflow and heading checks at 320, 360, 390, 540, 768, 800, 810, 960, 1024, 1280, 1440 and 1920 CSS pixels.
-- The mobile menu, four feature previews, FAQ panels, and links to the email and PRN form worked.
+- The mobile menu, five feature previews, FAQ panels, and links to the email and PRN form worked.
 - A local HTML export rendered interactively with the network offline. A second run with WebGL disabled displayed the static model and kept the feature previews usable.
 - No uncaught page or console errors were recorded in the final browser runs. These checks do not measure hardware frame rates or certify performance on physical mobile devices.

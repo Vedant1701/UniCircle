@@ -60,7 +60,11 @@ def exercise(p, root):
     t.mouse.up()
     t.wait_for_timeout(400)
     assert c.screenshot() != first, "No movement on the canvas"
+    initial = c.bounding_box()["y"]
     t.evaluate("window.scrollTo({top:200,behavior:'instant'})")
+    assert (
+        abs(initial - c.bounding_box()["y"]) < 2
+    ), "Camera stage did not stay centered during swipe"
     t.locator("header.solid").wait_for()
     t.set_viewport_size({"width": 390, "height": 844})
     t.evaluate("window.scrollTo({top:0,behavior:'instant'})")
@@ -78,7 +82,7 @@ def exercise(p, root):
     t.get_by_role("link", name="Features", exact=True).click()
     expect(t.locator(".mobile")).to_have_attribute("aria-expanded", "false")
     t.wait_for_url(URL + "/#features")
-    for i in ["events", "messages", "community", "notes"]:
+    for i in ["events", "messages", "college", "notes", "community"]:
         t.locator(f'.choice[aria-controls="{i}"]').click()
         expect(t.locator("#" + i)).to_be_visible()
         expect(t.locator(".sample:visible")).to_have_count(1)
@@ -102,10 +106,13 @@ def exercise(p, root):
         assert t.evaluate(
             "document.querySelector('h1').clientHeight < parseFloat(getComputedStyle(document.querySelector('h1')).fontSize)*2.5"
         ), w
-        if w > 800:
-            assert t.evaluate(
-                "document.querySelector('h1').getBoundingClientRect().right<document.querySelector('.art').getBoundingClientRect().left+25"
-            ), w
+        assert t.evaluate("""()=>{
+             const rect=s=>document.querySelector(s).getBoundingClientRect();
+             const r=rect('.art'),mid=r.left+r.width/2;
+             if(Math.abs(mid-innerWidth/2)>1) return false;
+             if(innerWidth<=800) return rect('h1').bottom<=r.top;
+             return rect('h1 strong').right < r.left+0.10*r.width && rect('h1 span').left>r.right-0.10*r.width;
+        }"""), w
         if w == 810:
             snap(t, "small")
     t.set_viewport_size({"width": 1440, "height": 900})

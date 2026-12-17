@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#080811" />
     <meta
       name="description"
-      content="Find subject notes, discover college events and talk with verified students on UniCircle."
+      content="Meet verified classmates, find campus events and join your college community on UniCircle."
     />
     <title>UniCircle — Your campus. One circle.</title>
     <link rel="icon" href="/static/logo.svg" />
@@ -116,10 +116,12 @@
             <div class="eyebrow">
               <span class="pulse"></span> Verified student network
             </div>
-            <h1>Your campus.<br /><span>One circle.</span></h1>
+            <h1>
+              <strong>Your <br />campus.</strong> <span>One <br />circle.</span>
+            </h1>
             <p>
-              Share notes, discover events and meet students across colleges.
-              All in one verified community.
+              Find your people, join campus events and see what’s happening at
+              your college.
             </p>
             <div class="actions">
               <a class="btn main" href="/app"
@@ -187,12 +189,16 @@
         </div>
         <div class="showcase reveal">
           <div class="choices" aria-label="Choose a feature">
-            <button aria-pressed="true" aria-controls="notes" class="choice">
-              <svg><use href="#book" /></svg>
+            <button
+              aria-pressed="true"
+              aria-controls="community"
+              class="choice"
+            >
+              <svg><use href="#people" /></svg>
               <span
-                >Subject notes<small
-                  >Find notes by subject, save a PDF or share your own revision
-                  guide with your university.</small
+                >Community<small
+                  >Ask a question in your college feed or reach other campuses
+                  to find project teammates.</small
                 ></span
               ><svg><use href="#arrow" /></svg>
             </button>
@@ -205,16 +211,12 @@
                 ></span
               ><svg><use href="#arrow" /></svg>
             </button>
-            <button
-              aria-pressed="false"
-              aria-controls="community"
-              class="choice"
-            >
-              <svg><use href="#people" /></svg>
-              <span
-                >Community<small
-                  >Ask a question in your college feed or reach other campuses
-                  to find project teammates.</small
+            <button aria-pressed="false" aria-controls="college" class="choice">
+              <svg><use href="#cap" /></svg
+              ><span
+                >My college<small
+                  >Check your college’s private calendar of guest lectures,
+                  competitions and workshops. Catch up on campus posts.</small
                 ></span
               ><svg><use href="#arrow" /></svg>
             </button>
@@ -231,9 +233,32 @@
                 ></span
               ><svg><use href="#arrow" /></svg>
             </button>
+            <button aria-pressed="false" aria-controls="notes" class="choice">
+              <svg><use href="#book" /></svg>
+              <span
+                >Subject notes<small
+                  >Find notes by subject, save a PDF or share your own revision
+                  guide with your university.</small
+                ></span
+              ><svg><use href="#arrow" /></svg>
+            </button>
           </div>
           <div class="exhibit" aria-live="polite">
-            <div class="sample" id="notes">
+            <div class="sample" id="college" hidden>
+              <div class="preview">
+                <div class="top">
+                  <svg><use href="#cap" /></svg>My college<svg>
+                    <use href="#shield" />
+                  </svg>
+                </div>
+                <b>How sound shapes cinema</b
+                ><small>Guest lecture · Auditorium 1</small>
+                <div class="pdf">
+                  <strong>2 PM</strong> Q&amp;A with a film composer
+                </div>
+              </div>
+            </div>
+            <div class="sample" id="notes" hidden>
               <div class="preview">
                 <div class="top">
                   <svg><use href="#book" /></svg>Notes library<svg>
@@ -259,7 +284,7 @@
                 <div class="admit">Admit one <span></span></div>
               </div>
             </div>
-            <div class="sample" id="community" hidden>
+            <div class="sample" id="community">
               <div class="preview">
                 <div class="top">
                   <svg><use href="#people" /></svg>Intercollege feed
@@ -322,8 +347,8 @@
             </div>
             <h3>Find your people</h3>
             <p>
-              Start with a subject you’re studying. Save a classmate’s notes,
-              join a discussion or register for an event.
+              Introduce yourself in Community, join a competition or catch a
+              guest lecture in My college.
             </p>
           </article>
         </div>
@@ -342,6 +367,15 @@
               Students at participating colleges can sign in with their
               university email, a matching PRN and a one-time code. Your college
               must have an active enrollment record for you.
+            </p>
+          </details>
+          <details>
+            <summary>Who can access My college?</summary>
+            <p>
+              Your enrollment record determines which college you join. Only
+              members of your college and age group can see your campus calendar
+              and college posts. You choose when to post to the wider
+              intercollege feed.
             </p>
           </details>
           <details>
@@ -387,6 +421,7 @@
       ></a>
     </footer>
     <script src="/static/three.min.js" defer></script>
+    <script src="/static/sculpture.js" defer></script>
     <script src="/static/landing.js" defer></script>
   </body>
 </html>

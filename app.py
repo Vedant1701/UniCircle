@@ -12,14 +12,33 @@ from starlette.responses import Response, JSONResponse, FileResponse
 from starlette.routing import Route, Mount
 from starlette.staticfiles import StaticFiles
 from reportlab.graphics.barcode import qrencoder
-from roster import db, DEMO, ROOT, DATA, protect, today, prn_hash, demo
+from roster import db, DEMO, ROOT, DATA, protect, today, prn_hash, demo, init
 
 ORIGIN = os.environ.get("UC_ORIGIN", "http://127.0.0.1:8080" if DEMO else "")
 COOKIE = "uc_demo" if DEMO else "__Host-uc"
 
 
+CATEGORIES = ("Event", "Guest lecture", "Competition", "Workshop")
+MIN_LEAD, MAX_LEAD = 60, 366 * 86400
+
+
 def now():
     return int(time.time())
+
+
+def event_start(value):
+    current = now()
+    if type(value) is not int:
+        raise Problem("Choose a valid start date and time in IST.", 400, "starts")
+    if value < current + MIN_LEAD:
+        raise Problem(
+            "Choose a start time at least one minute from now (IST).", 400, "starts"
+        )
+    if value > current + MAX_LEAD:
+        raise Problem(
+            "Choose a start date within the next 366 days (IST).", 400, "starts"
+        )
+    return value
 
 
 def token():
@@ -31,8 +50,8 @@ def digest(s):
 
 
 class Problem(Exception):
-    def __init__(self, msg="Access denied.", status=403):
-        self.msg, self.status = msg, status
+    def __init__(self, msg="Access denied.", status=403, field=None):
+        self.msg, self.status, self.field = msg, status, field
 
 
 def require(ok, msg="Access denied.", status=403):
@@ -328,111 +347,204 @@ class Campus:
             require(peer not in self.blocked)
             self.person(peer)
 
-    def state(self):
+    def state(self, section=None):
+        # The original API (no section) stays available to older clients.
+        # Section selection changes payload size only. Membership and role
+        # always come from the current server session.
+        require(
+            section
+            in (
+                None,
+                "Notes",
+                "Community",
+                "Events",
+                "My college",
+                "Admin",
+                "Messages",
+            ),
+            "Unknown section.",
+            400,
+        )
+        if section == "Admin":
+            require(self.admin)
         c, u = self.c, self.uid
         out = {
             "me": {
                 k: self.p[k] for k in ("id", "name", "uni", "college", "role", "until")
             },
-            "peers": self.peers(),
+            "peers": self.peers() if section in (None, "Messages") else [],
+            "notes": [],
+            "posts": [],
+            "events": [],
+            "schedule": {
+                "now": now(),
+                "min": MIN_LEAD,
+                "max": MAX_LEAD,
+                "categories": CATEGORIES,
+            },
         }
-        out["subjects"] = allrows(
-            c,
-            "SELECT id,name FROM subjects s WHERE uni=? AND cohort=? AND EXISTS (SELECT 1 FROM notes WHERE subject=s.id) ORDER BY name",
-            self.uni,
-            self.age,
-        )
+        if section in (None, "Notes"):
+            out["subjects"] = allrows(
+                c,
+                "SELECT id,name FROM subjects s WHERE uni=? AND cohort=? AND EXISTS (SELECT 1 FROM notes WHERE subject=s.id) ORDER BY name",
+                self.uni,
+                self.age,
+            )
 
         def visible(rows):
             return [row for row in rows if row["uid"] not in self.blocked]
 
-        out["notes"] = visible(
-            allrows(
-                c,
-                """SELECT n.id,n.title,n.body,n.uid,n.subject,n.created,n.pdf IS NOT NULL AS file,
-             p.name,s.name AS course,b.uid IS NOT NULL AS saved FROM notes n JOIN people p ON n.uid=p.id
-             JOIN subjects s ON s.id=n.subject LEFT JOIN saved b ON b.note=n.id AND b.uid=?
-             WHERE s.uni=? AND s.cohort=? ORDER BY n.id DESC""",
-                u,
-                self.uni,
-                self.age,
-            )
-        )
-        out["posts"] = visible(
-            allrows(
-                c,
-                """SELECT t.*,p.name,p.uni,p.college,
-            (SELECT COALESCE(sum(value),0) FROM votes WHERE post=t.id) score,
-            (SELECT value FROM votes WHERE post=t.id AND uid=?) vote
-            FROM posts t JOIN people p ON p.id=t.uid WHERE p.cohort=? AND
-            (t.scope='network' OR (p.uni=? AND p.college=?)) ORDER BY t.id DESC""",
-                u,
-                self.age,
-                self.uni,
-                self.col,
-            )
-        )
-        for post in out["posts"]:
-            post["replies"] = visible(
+        if section in (None, "Notes"):
+            out["notes"] = visible(
                 allrows(
                     c,
-                    "SELECT t.*,p.name FROM comments t JOIN people p ON t.uid=p.id WHERE post=? ORDER BY t.id",
-                    post["id"],
+                    """SELECT n.id,n.title,n.body,n.uid,n.subject,n.created,n.pdf IS NOT NULL AS file,
+                 p.name,s.name AS course,b.uid IS NOT NULL AS saved FROM notes n JOIN people p ON n.uid=p.id
+                 JOIN subjects s ON s.id=n.subject LEFT JOIN saved b ON b.note=n.id AND b.uid=?
+                 WHERE s.uni=? AND s.cohort=? ORDER BY n.id DESC""",
+                    u,
+                    self.uni,
+                    self.age,
                 )
             )
-        out["events"] = visible(
-            allrows(
-                c,
-                """SELECT e.*,p.name,(SELECT count(*) FROM tickets WHERE event=e.id) AS taken,
-          t.uid IS NOT NULL AS registered,t.code,t.checked FROM events e JOIN people p ON p.id=e.uid
-          LEFT JOIN tickets t ON t.event=e.id AND t.uid=? WHERE p.uni=? AND p.college=? AND p.cohort=?
-          AND (e.status='approved' OR e.uid=? OR ?) ORDER BY e.starts""",
-                u,
-                self.uni,
-                self.col,
-                self.age,
-                u,
-                self.admin,
-            )
-        )
-        for e in out["events"]:
-            if e["code"]:
-                e["qr"] = qr(e["code"])
-            if e["uid"] == u or self.admin:
-                e["roster"] = allrows(
+        if section in (None, "Community", "My college"):
+            out["posts"] = visible(
+                allrows(
                     c,
-                    """SELECT t.uid,p.name,t.checked,t.code IS NOT NULL AS confirmed FROM tickets t
-                   JOIN people p ON p.id=t.uid WHERE t.event=?""",
-                    e["id"],
+                    """SELECT t.*,p.name,p.uni,p.college,
+                (SELECT COALESCE(sum(value),0) FROM votes WHERE post=t.id) score,
+                (SELECT value FROM votes WHERE post=t.id AND uid=?) vote
+                FROM posts t JOIN people p ON p.id=t.uid WHERE p.cohort=? AND
+                ((t.scope='network' AND ?) OR (t.scope='college' AND p.uni=? AND p.college=?)) ORDER BY t.id DESC""",
+                    u,
+                    self.age,
+                    section != "My college",
+                    self.uni,
+                    self.col,
                 )
-        out["connections"] = [
-            r
-            for r in allrows(
-                c, "SELECT * FROM connections WHERE ? IN (uid,recipient)", u
             )
-            if (r["uid"] if r["recipient"] == u else r["recipient"])
-            in {p["id"] for p in out["peers"]}
-        ]
+
+        # Bind only parent IDs already authorized for this viewer. Batch the
+        # lookups so a feed of 100 posts does not need 100 comment queries.
+        def attach(parents, key, child_key, query, hide_blocked=False):
+            by_id = {row["id"]: row for row in parents}
+            for row in parents:
+                row[key] = []
+            ids = list(by_id)
+            for pos in range(0, len(ids), 500):
+                batch = ids[pos : pos + 500]
+                children = allrows(
+                    c, query.format(",".join("?" for _ in batch)), *batch
+                )
+                for child in visible(children) if hide_blocked else children:
+                    by_id[child.pop(child_key)][key].append(child)
+
+        attach(
+            out["posts"],
+            "replies",
+            "post",
+            "SELECT t.*,p.name FROM comments t JOIN people p ON t.uid=p.id WHERE post IN ({}) ORDER BY t.id",
+            True,
+        )
+        if section == "Community":
+            out["events"] = visible(
+                allrows(
+                    c,
+                    """SELECT e.id,e.uid,e.title,e.category,e.venue,e.starts,e.status
+                FROM events e JOIN people p ON p.id=e.uid WHERE p.uni=? AND p.college=? AND p.cohort=?
+                AND e.status='approved' AND e.starts>? ORDER BY e.starts""",
+                    self.uni,
+                    self.col,
+                    self.age,
+                    now(),
+                )
+            )
+        elif section == "Messages":
+            out["events"] = visible(
+                allrows(
+                    c,
+                    """SELECT e.id,e.uid,e.title,e.status,t.code IS NOT NULL AS code
+                FROM events e JOIN people p ON p.id=e.uid LEFT JOIN tickets t ON t.event=e.id AND t.uid=?
+                WHERE p.uni=? AND p.college=? AND p.cohort=? AND e.status='approved'
+                AND (e.uid=? OR t.code IS NOT NULL) ORDER BY e.starts""",
+                    u,
+                    self.uni,
+                    self.col,
+                    self.age,
+                    u,
+                )
+            )
+        elif section == "Admin":
+            out["events"] = visible(
+                allrows(
+                    c,
+                    """SELECT e.*,p.name FROM events e JOIN people p ON p.id=e.uid
+                WHERE p.uni=? AND p.college=? AND p.cohort=? AND e.status='pending' AND e.uid<>? ORDER BY e.starts""",
+                    self.uni,
+                    self.col,
+                    self.age,
+                    u,
+                )
+            )
+        elif section != "Notes":
+            out["events"] = visible(
+                allrows(
+                    c,
+                    """SELECT e.*,p.name,(SELECT count(*) FROM tickets WHERE event=e.id) AS taken,
+              t.uid IS NOT NULL AS registered,t.code,t.checked FROM events e JOIN people p ON p.id=e.uid
+              LEFT JOIN tickets t ON t.event=e.id AND t.uid=? WHERE p.uni=? AND p.college=? AND p.cohort=?
+              AND (e.status='approved' OR e.uid=? OR ?) AND (? OR (e.status='approved' AND e.starts>?)) ORDER BY e.starts""",
+                    u,
+                    self.uni,
+                    self.col,
+                    self.age,
+                    u,
+                    self.admin,
+                    section != "My college",
+                    now(),
+                )
+            )
+        if section in (None, "Events", "My college"):
+            for e in out["events"]:
+                if e["code"]:
+                    e["qr"] = qr(e["code"])
+            attach(
+                [e for e in out["events"] if e["uid"] == u or self.admin],
+                "roster",
+                "event",
+                """SELECT t.event,t.uid,p.name,t.checked,t.code IS NOT NULL AS confirmed FROM tickets t
+                JOIN people p ON p.id=t.uid WHERE t.event IN ({})""",
+            )
+        if section in (None, "Messages"):
+            peer_ids = {p["id"] for p in out["peers"]}
+            out["connections"] = [
+                r
+                for r in allrows(
+                    c, "SELECT * FROM connections WHERE ? IN (uid,recipient)", u
+                )
+                if (r["uid"] if r["recipient"] == u else r["recipient"]) in peer_ids
+            ]
         out["blocks"] = allrows(
             c,
             "SELECT p.name,p.id FROM blocks b JOIN people p ON p.id=b.target WHERE b.uid=?",
             u,
         )
-        if self.admin:
+        if self.admin and section in (None, "Admin"):
             out["reports"] = allrows(
                 c,
                 """SELECT r.id,r.kind,r.target,r.reason,r.summary,p.name FROM reports r JOIN people p ON r.owner=p.id
-                WHERE p.uni=? AND p.college=? AND p.cohort=? AND r.state='open'""",
+                WHERE p.uni=? AND p.college=? AND p.cohort=? AND r.state='open' AND r.owner<>?""",
                 self.uni,
                 self.col,
                 self.age,
+                u,
             )
         return out
 
     def act(self, a, d, attachment=None):
         c, u = self.c, self.uid
         if a == "state":
-            return self.state()
+            return self.state(d.get("section"))
         if a == "note":
             id = number(d, "id", 0)
             old = self.item("note", id) if id else None
@@ -521,16 +633,19 @@ class Campus:
             require(row["uid"] == u)
             self.remove(kind, id)
         elif a == "event":
+            category = d.get("category", "Event")
+            require(category in CATEGORIES, "Choose a valid event type.", 400)
             run(
                 c,
-                "INSERT INTO events(uid,title,venue,starts,capacity,fee,description) VALUES(?,?,?,?,?,?,?)",
+                "INSERT INTO events(uid,title,venue,starts,capacity,fee,description,category) VALUES(?,?,?,?,?,?,?,?)",
                 u,
                 field(d, "title"),
                 field(d, "venue"),
-                number(d, "starts", now() + 60, now() + 366 * 86400),
+                event_start(d.get("starts")),
                 number(d, "capacity", 1, 10000),
                 number(d, "fee", 0, 100000),
                 field(d, "description", 2000),
+                category,
             )
         elif a in ("review", "register", "cancel", "confirm", "checkin"):
             self.event(a, d)
@@ -651,6 +766,11 @@ class Campus:
             require(self.admin and e["uid"] != u and e["status"] == "pending")
             decision = field(d, "decision")
             require(decision in ("approved", "rejected"))
+            require(
+                decision != "approved" or e["starts"] > now(),
+                "This start time has passed. Ask the organizer to submit a new date.",
+                409,
+            )
             run(c, "UPDATE events SET status=? WHERE id=?", decision, id)
             return
         require(e["status"] == "approved")
@@ -730,7 +850,7 @@ def execute(a, d, ip, cookie):
                 throttle(c, "pdf" + str(p["id"]), 10, 600)
             attachment = convert_pdf(field(d, "pdf", 6700000))
         with c:
-            c.execute("BEGIN IMMEDIATE")
+            c.execute("BEGIN" if a in ("state", "messages") else "BEGIN IMMEDIATE")
             if a in ("request", "verify"):
                 return login(c, a, d, ip, cookie)
             if a == "logout":
@@ -802,7 +922,10 @@ def config(req):
 
 
 async def handler(req, exc):
-    return JSONResponse({"error": exc.msg}, status_code=exc.status)
+    return JSONResponse(
+        {"error": exc.msg, **({"field": exc.field} if exc.field else {})},
+        status_code=exc.status,
+    )
 
 
 app = Starlette(
@@ -857,6 +980,8 @@ if __name__ == "__main__":
         )
     ):
         sys.exit("Set live origin, import a roster and configure SMTP. See README.")
+    else:
+        init()
     uvicorn.run(
         app,
         host="127.0.0.1",

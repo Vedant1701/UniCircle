@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS votes(
 );
 CREATE TABLE IF NOT EXISTS events(
  id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER REFERENCES people, title TEXT, venue TEXT, starts INTEGER,
- capacity INTEGER, fee INTEGER, description TEXT, status TEXT DEFAULT 'pending'
+ capacity INTEGER, fee INTEGER, description TEXT, category TEXT NOT NULL DEFAULT 'Event', status TEXT DEFAULT 'pending'
 );
 CREATE TABLE IF NOT EXISTS tickets(
  event INTEGER REFERENCES events, uid INTEGER, code TEXT UNIQUE, checked INTEGER DEFAULT 0, PRIMARY KEY(event,uid)
@@ -46,3 +46,8 @@ CREATE TABLE IF NOT EXISTS reports(
  id INTEGER PRIMARY KEY, uid INTEGER, kind TEXT, target INTEGER, owner INTEGER, reason TEXT, summary TEXT,
  created INTEGER, state TEXT DEFAULT 'open'
 );
+
+CREATE INDEX IF NOT EXISTS post_comments ON comments(post,id);
+CREATE INDEX IF NOT EXISTS post_votes ON votes(post);
+CREATE INDEX IF NOT EXISTS room_messages ON messages(room,id);
+CREATE INDEX IF NOT EXISTS host_events ON events(uid,starts);

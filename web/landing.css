@@ -205,7 +205,7 @@ nav a:hover:after {
   z-index: -2;
   background:
     radial-gradient(
-      ellipse 46% 52% at 77% 52%,
+      ellipse 40% 54% at 50% 39%,
       #42238488 0%,
       #24154b55 50%,
       transparent 100%
@@ -1387,4 +1387,149 @@ dialog .btn {
 }
 dialog code {
   color: #d4bcff;
+}
+
+/* The words flank a single, draggable object. The stage stays in view
+   for the first portion of a swipe, allowing the camera to travel. */
+#home {
+  overflow: clip;
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 100svh;
+  padding: calc(var(--mast) + 22px) 0 92px;
+  --size: min(40%, 57svh, max(316px, 100svh - 386px), 580px);
+}
+.intro {
+  display: contents;
+}
+.intro .eyebrow {
+  grid-row: 1;
+  justify-self: center;
+  position: relative;
+  z-index: 2;
+}
+.intro h1 {
+  pointer-events: none;
+  position: relative;
+  z-index: 2;
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-size: clamp(48px, 6.68vw, 108px);
+  line-height: 0.99;
+  margin: 0;
+  letter-spacing: -0.075em;
+}
+.intro strong {
+  font-weight: 760;
+  text-align: left;
+}
+.intro h1 span {
+  text-align: right;
+  font-weight: 760;
+  padding-bottom: 0.06em;
+}
+.intro p {
+  position: relative;
+  grid-row: 3;
+  max-width: 32em;
+  line-height: 1.52;
+  text-wrap: balance;
+  z-index: 2;
+  margin-top: 4px;
+}
+.actions {
+  grid-row: 4;
+  z-index: 2;
+  margin-top: 24px;
+}
+.stage .art {
+  grid-row: 2;
+  grid-column: 1;
+  position: relative;
+  top: auto;
+  right: auto;
+  transform: none;
+  width: var(--size);
+  margin: 4px 0 12px;
+}
+.base {
+  bottom: 3%;
+  z-index: 2;
+}
+@media (min-height: 720px) and (prefers-reduced-motion: no-preference) {
+  #home:has(.live)::after {
+    content: "";
+    display: block;
+    height: 32svh;
+  }
+  #home .stage:has(.live) {
+    position: sticky;
+    top: 0;
+  }
+}
+@media (max-width: 800px) {
+  .stage {
+    --size: min(77vw, 42svh, 408px);
+    padding: calc(var(--mast) + 22px) 0 70px;
+  }
+  .intro h1 {
+    grid-row: 2;
+    display: block;
+    font-size: clamp(44px, 11.9vw, 78px);
+    margin: 18px auto 0;
+    line-height: 1.04;
+    letter-spacing: -0.06em;
+  }
+  .intro h1 br {
+    display: none;
+  }
+  .intro h1 span,
+  .intro strong {
+    display: block;
+    text-align: center;
+  }
+  .stage .art {
+    grid-row: 3;
+    margin: 6px 0;
+  }
+  .intro p {
+    grid-row: 4;
+    margin-top: 0;
+    max-width: 27em;
+  }
+  .actions {
+    grid-row: 5;
+    margin-top: 18px;
+  }
+  .base {
+    bottom: 12px;
+  }
+  .space {
+    background:
+      radial-gradient(ellipse 96% 38% at 50% 42%, #40228188, transparent 82%),
+      #080811;
+  }
+}
+@media (max-height: 719px) {
+  .stage {
+    --size: min(44vw, 51svh);
+    padding-bottom: 65px;
+  }
+  .base {
+    bottom: 9px;
+  }
+}
+@media (max-height: 719px) and (max-width: 800px) {
+  .stage {
+    --size: min(75vw, 39svh);
+  }
 }

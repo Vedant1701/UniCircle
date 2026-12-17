@@ -911,3 +911,717 @@ textarea {
     transition: none !important;
   }
 }
+
+/* Campus workspace */
+:root {
+  --acid: #d4fb83;
+  --elevated: #171626;
+}
+aside > a {
+  justify-content: flex-start;
+  padding: 0;
+  color: var(--ink);
+}
+aside {
+  background: linear-gradient(180deg, #161426, #0c0c16);
+  overflow-y: auto;
+}
+nav button.active {
+  background: linear-gradient(100deg, #392b66, #2a2249);
+  color: #e0d4ff;
+  box-shadow: inset 3px 0 0 #bf9bff;
+}
+.work,
+.stream > *,
+.pair > * {
+  min-width: 0;
+}
+#view {
+  max-width: 1320px;
+  padding-top: 28px;
+}
+header {
+  height: 66px;
+}
+.cover {
+  background:
+    linear-gradient(90deg, #110e26a6, transparent 72%),
+    url(campus.webp) center 39% / cover;
+  padding: clamp(24px, 3.4vw, 56px);
+  border-radius: 26px;
+  border: 1px solid #d5caff36;
+  box-shadow:
+    inset 0 0 60px #170f3030,
+    0 18px 40px #0002;
+  overflow-wrap: anywhere;
+}
+.overline,
+.eventType,
+.calendar {
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.overline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #f4eaff;
+}
+.cover h1 {
+  font-size: clamp(44px, 5vw, 76px);
+  line-height: 1.01;
+  letter-spacing: -0.06em;
+  font-weight: 800;
+  margin: 18px 0 27px;
+}
+.cover h1 span {
+  color: var(--acid);
+}
+.cover .primary {
+  background: var(--acid);
+  color: #15132a;
+}
+.cover .glass {
+  color: #fff;
+  border: 1px solid #fff5;
+  background: #1714319e;
+  padding: 11px 17px;
+  backdrop-filter: blur(9px);
+}
+.cover .tools button,
+.nextEvent,
+.collegeLink,
+.eventCard,
+.posts article {
+  transition:
+    transform 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+@media (hover: hover) {
+  .cover .tools button:hover,
+  .collegeLink:hover {
+    transform: perspective(650px) rotateX(6deg) translateY(-3px);
+    box-shadow: 0 6px 26px #10093350;
+  }
+  .nextEvent:hover {
+    transform: translateX(3px);
+  }
+  .eventCard:hover,
+  .posts article:hover {
+    border-color: #b6a1ff66;
+    background-color: #181727;
+  }
+}
+.stream {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(292px, 32%);
+  gap: clamp(16px, 2.3vw, 36px);
+  margin-top: 26px;
+  align-items: start;
+}
+.stream .tabs {
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+.tabs button {
+  font-size: 15px;
+}
+.posts .avatar {
+  height: 42px;
+  width: 42px;
+  background: linear-gradient(145deg, #493476, #262044);
+  color: #e5d6ff;
+}
+.posts article:nth-child(even) .avatar {
+  background: linear-gradient(145deg, #055f60, #112932);
+  color: #bff7e5;
+}
+.posts .row {
+  flex-wrap: wrap;
+}
+.author,
+.scope,
+.collegeLink,
+.nextEvent,
+.where {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.scope,
+.where,
+.votes {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scope {
+  font-size: 12px;
+}
+.scope svg {
+  width: 14px;
+}
+.social {
+  gap: 4px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.social button {
+  color: var(--soft);
+  padding: 7px;
+}
+.social .danger {
+  color: #ffaabd;
+}
+.votes {
+  background: #8e85e215;
+  border-radius: 30px;
+  color: #ebe8fc;
+}
+.votes button {
+  border-radius: 50%;
+}
+.spacer {
+  flex: 1;
+}
+.posts form.inline {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.posts form.inline input {
+  font-size: 14px;
+}
+.posts form.inline button {
+  background: #31264f;
+  color: #e2d7ff;
+  font-size: 14px;
+}
+.side {
+  display: grid;
+  gap: 18px;
+}
+.agenda,
+.collegeLink {
+  border: 1px solid var(--line);
+  background: #151421;
+  border-radius: 20px;
+  padding: 20px;
+  min-width: 0;
+}
+.agenda h2 {
+  font-size: 21px;
+}
+.agenda .row button {
+  font-size: 13px;
+  padding: 6px 0;
+}
+.agenda .secondary {
+  margin-top: 16px;
+  width: 100%;
+  font-size: 14px;
+}
+.nextEvent,
+.collegeLink {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  color: var(--ink);
+  gap: 14px;
+}
+.nextEvent {
+  padding: 15px 2px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 14px;
+}
+.nextEvent small,
+.collegeLink small {
+  font-size: 12px;
+}
+.nextEvent small:first-child {
+  color: #c9acff;
+}
+.collegeLink {
+  background: linear-gradient(125deg, #282040, #15192a);
+}
+.collegeLink .ico {
+  color: #c9acff;
+}
+.collegeLink span {
+  margin-right: auto;
+}
+.calendar {
+  flex: none;
+  width: 52px;
+  min-height: 60px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent, #c0a5ff) 12%, #151324);
+  color: var(--accent, #c0a5ff);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.calendar b {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+}
+.nextEvent:nth-of-type(2),
+.type0 {
+  --accent: #ffb9e1;
+}
+.nextEvent:nth-of-type(3),
+.type2 {
+  --accent: var(--acid);
+}
+.type3 {
+  --accent: #71e4ff;
+}
+.campus {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, #17142f 0%, #27195885 52%, transparent),
+    radial-gradient(ellipse at 80%, #442b82, #141424);
+}
+.campus h1 {
+  font-size: clamp(30px, 4vw, 56px);
+  max-width: 60%;
+  margin-bottom: 15px;
+}
+.campus p {
+  color: #e0dafb;
+  max-width: 58%;
+  margin-bottom: 24px;
+}
+.sectionTitle {
+  margin: 36px 0 22px;
+  flex-wrap: wrap;
+}
+.eventFilters,
+.pills,
+.eventInfo {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.eventFilters {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-bottom: 22px;
+  gap: 14px;
+}
+.eventFilters .field {
+  max-width: 290px;
+}
+.pills {
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.pills button {
+  border-radius: 30px;
+  color: var(--soft);
+  border: 1px solid var(--line);
+  padding: 8px 15px;
+}
+.pills button.chosen {
+  color: #20172b;
+  background: #e3d9fc;
+}
+.eventList {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+}
+.eventCard {
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--accent, #bc8aff) 7%, transparent),
+      transparent 55%
+    ),
+    #121220;
+  scroll-margin: 18px;
+}
+.eventCard:focus {
+  outline: 2px solid var(--primary);
+}
+.eventInfo {
+  gap: 15px;
+  margin-bottom: 18px;
+}
+.eventType {
+  font-size: 10px;
+  color: var(--accent, #c0a5ff);
+}
+.eventCard h2 {
+  font-size: 22px;
+  margin: 3px 0;
+}
+.price {
+  margin-left: auto;
+  font-size: 14px;
+  flex: none;
+}
+.where {
+  font-size: 13px;
+  margin-top: 5px;
+  color: #c9c5de;
+}
+.where .ico {
+  width: 17px;
+}
+.eventCard .body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #e3e0f3;
+}
+.places {
+  margin-top: auto;
+}
+progress {
+  margin-top: 9px;
+  width: 100%;
+  height: 5px;
+  accent-color: var(--accent, #be9eff);
+  border-radius: 10px;
+  overflow: hidden;
+}
+progress::-webkit-progress-value {
+  background: var(--accent, #be9eff);
+}
+progress::-webkit-progress-bar {
+  background: #37334c;
+}
+.eventCard .tools {
+  gap: 5px;
+  font-size: 13px;
+  margin-top: 18px;
+}
+.eventCard .tools .plain[data-a="report"] {
+  margin-left: auto;
+  color: var(--soft);
+}
+.eventCard .primary,
+.eventCard .secondary {
+  padding: 10px 14px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#event {
+  gap: 13px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#event textarea {
+  min-height: 80px;
+  height: 86px;
+}
+#event small {
+  font-size: 12px;
+}
+#timeHelp,
+#timeError:not(:empty) {
+  margin-top: 5px;
+}
+#event [aria-invalid="true"] {
+  border-color: #ff839b;
+}
+#cards {
+  grid-template-columns: 1fr;
+  gap: 8px;
+  max-width: 980px;
+}
+#cards .note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px;
+  border-radius: 13px;
+}
+.note .title {
+  font-size: 16px;
+  margin: 0 0 3px;
+}
+.note .square {
+  align-self: center;
+}
+@media (max-width: 1050px) {
+  .stream {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    grid-row: 1;
+  }
+  .agenda {
+    padding: 12px 16px;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .agenda .row {
+    grid-column: 1/-1;
+  }
+  .agenda .nextEvent {
+    padding: 0 0 6px;
+    border: 0;
+  }
+  .agenda .nextEvent:nth-of-type(n + 3),
+  .agenda .secondary,
+  .collegeLink {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  aside {
+    overflow: visible;
+    z-index: 5;
+    backdrop-filter: blur(16px);
+    background: #11101ff5;
+    gap: 0;
+  }
+  aside > a {
+    justify-self: start;
+  }
+  nav button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    min-width: 0;
+    font-size: clamp(9px, 2.45vw, 12px);
+    padding: 8px 2px;
+  }
+  nav button.active {
+    box-shadow: none;
+  }
+  header {
+    height: 42px;
+  }
+  header .college {
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  header .row {
+    min-width: 0;
+    gap: 6px;
+    font-size: 11px;
+  }
+  #view {
+    padding: 16px 4% 45px;
+  }
+  .cover {
+    padding: 24px 20px;
+    border-radius: 19px;
+  }
+  .cover:not(.campus) {
+    background-position: 55% 40%;
+  }
+  .overline {
+    font-size: 10px;
+    gap: 6px;
+  }
+  .cover h1 {
+    font-size: clamp(37px, 9vw, 52px);
+  }
+  .cover .tools {
+    gap: 8px;
+  }
+  .cover .tools button {
+    font-size: 13px;
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  .cover .tools .ico {
+    width: 16px;
+  }
+  .campus h1 {
+    font-size: clamp(27px, 6.5vw, 36px);
+    max-width: 66%;
+    text-shadow: 0 2px 7px #100d24;
+  }
+  .campus p {
+    max-width: 65%;
+    font-size: 13px;
+    text-shadow: 0 2px 5px #100d24;
+  }
+  .stream {
+    margin-top: 16px;
+  }
+  .pills {
+    gap: 6px;
+  }
+  .pills button {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .eventFilters .field {
+    max-width: none;
+  }
+  .eventCard {
+    scroll-margin-top: 140px;
+  }
+  .tabs {
+    gap: 18px;
+  }
+  .tabs button {
+    font-size: 14px;
+  }
+  .agenda .nextEvent:nth-of-type(n + 2) {
+    display: none;
+  }
+  .agenda {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .agenda h2 {
+    font-size: 17px;
+  }
+  .agenda .nextEvent span:nth-child(2) {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .agenda .nextEvent small:last-child {
+    display: none;
+  }
+  .agenda .calendar {
+    min-height: 46px;
+    width: 44px;
+    border-radius: 10px;
+  }
+  .calendar b {
+    font-size: 18px;
+  }
+  #cards .note {
+    gap: 10px;
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .note .tag,
+  .note .tile {
+    display: none;
+  }
+  .note small {
+    font-size: 11px;
+  }
+  .posts .body {
+    font-size: 14px;
+    margin: 14px 0;
+  }
+  .posts .scope {
+    display: none;
+  }
+  #event label {
+    font-size: 13px;
+  }
+  #event [type="datetime-local"] {
+    min-width: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  nav button {
+    font-size: 8.6px;
+  }
+  .cover .tools button {
+    font-size: 12px;
+    padding: 9px 8px;
+  }
+  .cover {
+    padding: 20px 14px;
+  }
+  .tabs {
+    gap: 11px;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  .tools.social {
+    gap: 0;
+  }
+  .tools.social button {
+    padding: 5px;
+  }
+  .ticket code {
+    font-size: 12px;
+  }
+}
+
+.campus .art {
+  position: absolute;
+  right: 1%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38%;
+  aspect-ratio: 1;
+  user-select: none;
+}
+.campus .art canvas,
+.campus .art img {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: pan-y;
+}
+.campus .art:not(.live) canvas,
+.campus .art.live img {
+  visibility: hidden;
+}
+.campus .live canvas {
+  cursor: grab;
+}
+.campus .live canvas:active {
+  cursor: grabbing;
+}
+.campus .scene-tools {
+  position: absolute;
+  top: 50%;
+  right: 4%;
+  transform: translateY(-50%);
+}
+#toggle {
+  border-radius: 100%;
+  background: #1a1629bc;
+  border: 1px solid var(--line);
+  color: white;
+}
+#toggle[aria-label="Play animation"] path:first-child,
+#toggle[aria-label="Pause animation"] path:last-child {
+  display: none;
+}
+@media (max-width: 760px) {
+  .campus .art {
+    top: 39%;
+    right: -2%;
+    width: 37%;
+  }
+  .campus .scene-tools {
+    top: auto;
+    bottom: -10%;
+    right: 17%;
+    transform: none;
+  }
+  .campus #toggle {
+    padding: 6px;
+  }
+  .campus .tools {
+    position: relative;
+    z-index: 1;
+  }
+}

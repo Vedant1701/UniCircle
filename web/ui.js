@@ -74,7 +74,8 @@ const initials = (n) =>
       .slice(0, 2),
   );
 const avatar = (n) => `<span class="avatar">${initials(n)}</span>`;
-const empty = (s) => `<div class="empty">${icon("notes")}${s}</div>`;
+const empty = (s) =>
+  `<div class="empty">${icon(page === "Notes" ? "notes" : page === "Community" ? "community" : page === "Messages" ? "messages" : "events")}${s}</div>`;
 let timer;
 function toast(s) {
   const t = $("#toast");
@@ -111,14 +112,15 @@ function signIn(verify = false) {
 function shell() {
   const me = S.me;
   const nav = [
-    "Notes",
     "Community",
     "Events",
+    "My college",
     "Messages",
+    "Notes",
     ...(me.role === "admin" ? ["Admin"] : []),
   ];
   document.title = "UniCircle • " + page;
-  root.innerHTML = `<div class="shell"><aside>${brand}<nav>${nav.map((n) => btn("nav", icon(n.toLowerCase()) + "<span>" + n + "</span>", n, n === page ? "active" : "")).join("")}</nav>
+  root.innerHTML = `<div class="shell"><aside><a href="/" aria-label="UniCircle home">${brand}</a><nav>${nav.map((n) => btn("nav", icon(n === "My college" ? "building" : n.toLowerCase()) + "<span>" + n + "</span>", n, n === page ? "active" : "")).join("")}</nav>
  <div class="bottom">${btn("profile", avatar(me.name) + `<span>${esc(me.name)}<small>${me.role === "admin" ? "College admin" : "Verified student"}</small></span>`, "", "profile", "My profile")}
  ${btn("logout", icon("logout"), "", "square", "Sign out")}</div></aside>
  <section class="work"><header><div class="row">${icon("building")}<b>${esc(me.uni)}</b><span class="college">/　${esc(me.college)}</span></div>
@@ -130,9 +132,11 @@ function view() {
     Notes: notes,
     Community: community,
     Events: events,
+    "My college": college,
     Messages: messages,
     Admin: admin,
   }[page]();
+  if (page === "My college") campusModel();
   if (page === "Messages" && room) loadMessages();
 }
 const heading = (name, sub, action = "") =>
@@ -166,11 +170,10 @@ function cards() {
       .map(
         (
           n,
-        ) => `<article class="note"><div class="row"><div class="tile t${n.subject % 6}">${icon(["code", "database", "network", "chip", "file", "notes"][n.subject % 6])}</div>
- ${btn("save", icon("save"), n.id, n.saved ? "saved square" : "square", n.saved ? "Unsave note" : "Save note")}</div>
- <small>${esc(n.course)}</small><button class="title" data-a="read" data-id="${n.id}">${esc(n.title)}</button>
- <p class="preview">${esc(n.body || "PDF attachment")}</p>
- <footer>${avatar(n.name)}<div>${esc(n.name)}<small>${date(n.created)}</small></div><span class="tag">${n.file ? "PDF" : "Text"}</span></footer></article>`,
+        ) => `<article class="note"><div class="tile t${n.subject % 6}">${icon(n.file ? "file" : "notes")}</div>
+ <div><button class="title" data-a="read" data-id="${n.id}">${esc(n.title)}</button><small>${esc(n.course)} · ${esc(n.name)} · ${date(n.created)}</small></div>
+ <span class="tag">${n.file ? "PDF" : "Text"}</span>
+ ${btn("save", icon("save"), n.id, n.saved ? "saved square" : "square", n.saved ? "Unsave note" : "Save note")}</article>`,
       )
       .join("") ||
     empty("No notes here yet. Try another filter or add the first note.")
@@ -204,61 +207,230 @@ function read(n) {
 }
 const author = (n) =>
   `<div class="author">${avatar(n.name)}<div>${esc(n.name)}<small>${date(n.created)}</small></div></div>`;
+const scheduleNow = () =>
+  S.schedule.now + (performance.now() - S.received) / 1000;
+const upcoming = () =>
+  S.events.filter((e) => e.status === "approved" && e.starts > scheduleNow());
+const happening = () => S.posts.filter((p) => p.scope === "college");
+const postButton = () =>
+  btn("createPost", icon("plus") + " New post", "", "primary");
+const proposeButton = () =>
+  btn("propose", icon("plus") + " Propose event", "", "primary");
+function dayBadge(e) {
+  const dt = new Date(e.starts * 1000);
+  const part = (format) =>
+    dt.toLocaleString("en-IN", { ...format, timeZone: "Asia/Kolkata" });
+  return `<span class="calendar">${part({ month: "short" })}<b>${part({ day: "numeric" })}</b></span>`;
+}
+function agenda() {
+  return `<section class="agenda"><div class="row"><h2>Up next</h2>${btn("nav", "All events " + icon("arrow"), "Events")}</div>
+ ${
+   upcoming()
+     .slice(0, 3)
+     .map((e) =>
+       btn(
+         "jump",
+         dayBadge(e) +
+           `<span><small>${esc(e.category)}</small>${esc(e.title)}<small>${esc(e.venue)}</small></span>`,
+         e.id,
+         "nextEvent",
+       ),
+     )
+     .join("") || "<p>No upcoming events yet.</p>"
+ }
+ ${btn("propose", icon("plus") + " Propose event", "", "secondary")}</section>`;
+}
 function community() {
-  return (
-    heading(
-      "Community",
-      "Join discussions at your college or across the network.",
-      btn("createPost", icon("plus") + " New post", "", "primary"),
-    ) +
-    `<div class="tabs">${["My college", "Intercollege"].map((v, i) => btn("feed", v, i, i === feed ? "chosen" : "")).join("")}</div>
- <div class="stack">${
-   S.posts
-     .filter((n) => n.scope === (feed ? "network" : "college"))
-     .map(
-       (
-         n,
-       ) => `<article><div class="row">${author(n)}<small>${esc(n.college)}</small></div>
- <div class="body">${esc(n.body)}</div><div class="tools">${btn("up", icon("up"), n.id, n.vote === 1 ? "saved" : "", "Upvote")}${n.score}${btn("down", icon("down"), n.id, n.vote === -1 ? "saved" : "", "Downvote")}
- ${icon("messages")} ${n.replies.length} ${actions("post", n)} ${n.uid === S.me.id ? "" : btn("block", "Block", n.uid)}</div>
+  return `<section class="cover" id="community">
+ <div class="overline">${icon("community")} Community</div>
+ <h1>What’s on<br>campus<span>?</span></h1>
+ <div class="tools">${postButton()}${btn("nav", "Explore events " + icon("arrow"), "Events", "glass")}</div>
+ </section>
+ <div class="stream"><section><div class="tabs">${["Campus feed", "Intercollege"].map((v, i) => btn("feed", v, i, i === feed ? "chosen" : "")).join("")}</div>
+ ${posts(feed ? S.posts.filter((p) => p.scope === "network") : happening())}</section>
+ <div class="side">${agenda()}${btn("nav", `${icon("building")}<span><small>My college</small>${esc(S.me.college)}</span>${icon("arrow")}`, "My college", "collegeLink")}</div></div>`;
+}
+function posts(rows) {
+  return `<div class="stack posts">${
+    rows
+      .map(
+        (
+          n,
+        ) => `<article><div class="row">${author(n)}<small class="scope">${n.scope === "college" ? icon("lock") : ""}${esc(n.college)}</small></div>
+ <div class="body">${esc(n.body)}</div><div class="tools social"><div class="votes">${btn("up", icon("up"), n.id, n.vote === 1 ? "saved" : "", "Upvote")}${n.score}${btn("down", icon("down"), n.id, n.vote === -1 ? "saved" : "", "Downvote")}</div>
+ ${btn("comment", icon("messages") + " " + n.replies.length, n.id, "plain", "Write a comment")}<span class="spacer"></span>${actions("post", n)} ${n.uid === S.me.id ? "" : btn("block", "Block", n.uid)}</div>
  ${n.replies.map((r) => `<div class="reply"><b>${esc(r.name)}</b> ${esc(r.body)} ${actions("comment", r)}</div>`).join("")}
  <form class="inline" id="reply${n.id}" data-id="${n.id}"><input name="body" aria-label="Comment" maxlength="1000" placeholder="Write a comment" required>${submit("Reply")}</form>
  </article>`,
-     )
-     .join("") || empty("Start the first discussion.")
- }</div>`
-  );
+      )
+      .join("") || empty("Start the first discussion.")
+  }</div>`;
+}
+// Load Three.js only on the calendar. Retain one canvas across navigation
+// so applying filters and registering never allocate duplicate render loops.
+let model, modelReady;
+function loadAsset(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+async function campusModel() {
+  if (!model) {
+    model = document.createElement("div");
+    model.className = "art";
+    model.innerHTML = `<img src="/static/knot.webp" alt=""><canvas aria-hidden="true"></canvas><div class="scene-tools" hidden><button id="toggle" type="button" aria-label="Pause animation"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/><path d="M6 4v16l14-8z"/></svg></button></div>`;
+  }
+  $(".campus").append(model);
+  if (modelReady || matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return;
+  modelReady = true;
+  try {
+    await Promise.all([
+      loadAsset("/static/three.min.js"),
+      loadAsset("/static/sculpture.js"),
+    ]);
+    if (!model.isConnected) {
+      modelReady = false;
+      return;
+    }
+    mountScene(model.querySelector("canvas"));
+  } catch {
+    /* The local still stays visible if WebGL or a script is unavailable. */
+  }
+}
+function college() {
+  return `<section class="cover campus"><div class="overline">${icon("lock")} My college · ${esc(S.me.uni)}</div>
+ <h1>${esc(S.me.college)}</h1>
+ <p>Only verified students from your college can see this space.</p>
+ <div class="tools">${proposeButton()}${btn("createPost", "New post", "", "glass")}</div></section>
+ <div class="row sectionTitle"><h2>Campus calendar</h2><small>${upcoming().length} upcoming · IST</small></div>
+ ${eventFilters()}<div id="list">${eventList()}</div>
+ <div class="row sectionTitle"><h2>College posts</h2>${postButton()}</div>${posts(happening())}`;
+}
+function eventFilters() {
+  return `<div class="eventFilters"><div class="pills">${["All", ...S.schedule.categories].map((k) => btn("category", k === "All" ? "All types" : k === "Event" ? "General" : k + "s", k, k === category ? "chosen" : "")).join("")}</div>
+ <div class="field">${icon("search")}<input id="eventSearch" type="search" aria-label="Search events" placeholder="Search events" value="${esc(eventSearch)}"></div></div>`;
 }
 function events() {
   return (
-    heading(
-      "Events",
-      "College activities and competitions. Times are shown in IST.",
-      btn("propose", icon("plus") + " Propose event", "", "primary"),
-    ) +
-    `<div class="stack">${
-      S.events
-        .map(
-          (
-            e,
-          ) => `<article><div class="row"><span class="tag">${e.status}</span><b>${e.fee ? "₹" + e.fee : "Free"}</b></div><h2>${esc(e.title)}</h2>
- <b>${eventTime(e.starts)}</b><p>${esc(e.venue)} · Hosted by ${esc(e.name)}</p><div class="body">${esc(e.description)}</div>
- <small>${e.taken} / ${e.capacity} places reserved</small><div class="tools">
- ${
-   e.status === "approved"
-     ? `${e.uid !== S.me.id && !e.registered && e.starts > Date.now() / 1000 && e.taken < e.capacity ? btn("register", e.fee ? "Reserve · pay at college" : "Register", e.id, "primary") : ""}
- ${e.code ? btn("ticket", "My ticket", e.id, "primary") : e.registered ? "<strong>Awaiting fee confirmation</strong>" : ""}
- ${e.code || e.uid === S.me.id ? btn("room", "Event room", "e" + e.id, "secondary") : ""}
- ${e.registered && !e.checked && (!e.code || !e.fee) && e.starts > Date.now() / 1000 ? btn("cancel", "Cancel reservation", e.id) : ""}
- ${e.roster ? btn("manage", "Attendance", e.id) : ""}
- ${e.uid !== S.me.id ? actions("event", e) : ""}`
-     : ""
- }</div></article>`,
-        )
-        .join("") || empty("No upcoming activities.")
-    }</div>`
+    heading("Events", S.me.college + " · All times in IST", proposeButton()) +
+    `<div class="tabs">${["Upcoming", "My events", "Past"].map((k) => btn("eventTab", k, k, k === eventTab ? "chosen" : "")).join("")}</div>
+ ${eventFilters()}<div id="list">${eventList()}</div>`
   );
 }
+function eventList() {
+  const mine = page === "Events" && eventTab === "My events";
+  const past = page === "Events" && eventTab === "Past";
+  const rows = mine
+    ? S.events
+        .filter((e) => e.uid === S.me.id || e.registered)
+        .sort(
+          (a, b) =>
+            Number(b.status === "pending") - Number(a.status === "pending") ||
+            b.id - a.id,
+        )
+    : past
+      ? S.events
+          .filter((e) => e.status === "approved" && e.starts <= scheduleNow())
+          .reverse()
+      : upcoming();
+  const matches = rows.filter(
+    (e) =>
+      (category === "All" || e.category === category) &&
+      [e.title, e.venue, e.name, e.category, e.description]
+        .join(" ")
+        .toLowerCase()
+        .includes(eventSearch.trim().toLowerCase()),
+  );
+  return `<div class="eventList">${matches.map(eventCard).join("") || empty(eventSearch || category !== "All" ? "No matching events. Try another title or type." : mine ? "Events you propose or join will appear here." : past ? "No past events." : "No upcoming events yet.")}</div>`;
+}
+function eventCard(e) {
+  const open = e.starts > scheduleNow(),
+    host = e.uid === S.me.id,
+    approved = e.status === "approved",
+    full = e.taken >= e.capacity;
+  const status = approved
+    ? e.checked
+      ? "Checked in"
+      : e.code
+        ? "Registered"
+        : host
+          ? "Hosting"
+          : !open
+            ? "Closed"
+            : full
+              ? "Full"
+              : ""
+    : e.status === "pending"
+      ? "Pending approval"
+      : e.status;
+  return `<article id="event-${e.id}" tabindex="-1" class="eventCard type${S.schedule.categories.indexOf(e.category)}">
+ <div class="eventInfo">${dayBadge(e)}<div><span class="eventType">${esc(e.category)}</span><h2>${esc(e.title)}</h2></div><b class="price">${e.fee ? "₹" + e.fee : "Free"}</b></div>
+ <div class="where">${icon("events")} ${eventTime(e.starts)}</div><div class="where">${icon("building")} ${esc(e.venue)} · ${esc(e.name)}</div>
+ <div class="body">${esc(e.description)}</div>
+ <div class="row places"><small>${e.taken} / ${e.capacity} places reserved</small>${status ? `<span class="tag">${esc(status)}</span>` : ""}</div>
+ <progress value="${e.taken}" max="${e.capacity}" aria-label="Places reserved"></progress>
+ ${
+   approved
+     ? `<div class="tools">
+ ${!host && !e.registered && open && !full ? btn("register", e.fee ? "Reserve · pay at college" : "Register", e.id, "primary") : ""}
+ ${e.code ? btn("ticket", "My ticket", e.id, "primary") : e.registered ? "<strong>Awaiting fee confirmation</strong>" : ""}
+ ${e.code || host ? btn("room", "Event room", "e" + e.id, "secondary") : ""}
+ ${e.registered && !e.checked && (!e.code || !e.fee) && open ? btn("cancel", "Cancel reservation", e.id) : ""}
+ ${e.roster ? btn("manage", "Attendance", e.id) : ""}
+ ${!host ? actions("event", e) : ""}</div>`
+     : ""
+ }</article>`;
+}
+// datetime-local exposes a wall clock without an offset. Apply IST once,
+// independent of the laptop's timezone and daylight saving settings.
+const IST_SECONDS = 330 * 60;
+const istInput = (epoch) =>
+  new Date((epoch + IST_SECONDS) * 1000).toISOString().slice(0, 16);
+function propose() {
+  const now = scheduleNow(),
+    tomorrow = istInput(now + 86400).slice(0, 10) + "T16:00";
+  const min = istInput(Math.ceil((now + S.schedule.min) / 60) * 60),
+    max = istInput(now + S.schedule.max);
+  modal(
+    "Propose an event",
+    `<form id="event">
+ ${input("title", "Event title", "text", "", "maxlength=100")}
+ <div class="pair">${input("venue", "Campus venue", "text", "", "maxlength=100")}
+ <label>Event type<select name="category">${S.schedule.categories.map((c) => `<option>${esc(c)}</option>`).join("")}</select></label></div>
+ <div>${input("starts", "Start date and time (IST)", "datetime-local", tomorrow, `min="${min}" max="${max}" aria-describedby="timeHelp timeError"`)}
+ <small id="timeHelp">India time · At least one minute ahead, within 366 days.</small>
+ <small id="timeError" class="error" role="alert"></small></div>
+ <div class="pair">${input("capacity", "Capacity", "number", 50, 'min="1" max="10000"')}${input("fee", "Fee in ₹ (0 for free)", "number", 0, 'min="0" max="100000"')}</div>
+ <small>Fees are collected and confirmed by your college offline.</small>
+ <label>Description<textarea name="description" maxlength="2000" required></textarea></label>${submit("Submit for approval")}</form>`,
+  );
+  const field = $("#event [name=starts]");
+  field.addEventListener("invalid", () =>
+    timeError(
+      field.validity.rangeUnderflow
+        ? "Choose a start time at least one minute from now (IST)."
+        : field.validity.rangeOverflow
+          ? "Choose a date within the next 366 days (IST)."
+          : "Choose a valid start date and time in IST.",
+    ),
+  );
+  field.addEventListener("input", () => {
+    field.removeAttribute("aria-invalid");
+    $("#timeError").textContent = "";
+  });
+}
+function timeError(message) {
+  const field = $("#event [name=starts]");
+  field.setAttribute("aria-invalid", "true");
+  $("#timeError").textContent = message;
+  field.focus();
+}
+
 function manage(e) {
   modal(
     "Attendance",
@@ -276,7 +448,7 @@ function admin() {
           (
             e,
           ) => `<article><h3>${esc(e.title)}</h3><p>${esc(e.name)} · ${esc(e.venue)} · ${eventTime(e.starts)}</p>
- <p>Capacity ${e.capacity} · ₹${e.fee}</p><div class="body">${esc(e.description)}</div><div class="tools">${btn("approve", "Approve", e.id, "primary") + btn("reject", "Reject", e.id)}</div></article>`,
+ <p>${esc(e.category)} · Capacity ${e.capacity} · ₹${e.fee}</p><div class="body">${esc(e.description)}</div><div class="tools">${btn("approve", "Approve", e.id, "primary") + btn("reject", "Reject", e.id)}</div></article>`,
         )
         .join("") || empty("No proposals awaiting your review.")
     }

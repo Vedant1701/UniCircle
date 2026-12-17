@@ -1,14 +1,14 @@
 # UniCircle
 
-A local-first student community pilot with a university notes library. The browser UI uses HTML, CSS and JavaScript. Python, Starlette, Uvicorn and SQLite serve the app and persist the data. No separate database server or frontend build is needed.
+UniCircle brings campus conversations and events together. Each participating college has a private calendar and feed. Students can opt in to intercollege discussions and share subject notes within their university. The browser UI uses HTML, CSS and JavaScript. Python, Starlette, Uvicorn and SQLite serve the app and persist the data. No separate database server or frontend build is needed.
 
 ## The 3D landing page
 
-Open the homepage and drag the iridescent loop to turn it. Scroll to move the camera and lighting, choose a feature to see its preview, or use the pause control. Reduced-motion preferences and browsers without WebGL2 use a local render of the same sculpture. The WebGL loop stops while the scene is offscreen or the tab is hidden.
+Drag the central loop or swipe horizontally to rotate it. A vertical swipe moves down the page and changes the camera and lighting. You can choose a feature to see its preview, or use the pause control. Reduced-motion preferences and browsers without WebGL2 use a local render of the same sculpture. The WebGL loop stops while the scene is offscreen or the tab is hidden.
 
 The landing page is at `/`. Select **Student login** or **Get started** to open the existing university verification flow at `/app`. No login data is collected in the landing page itself.
 
-- Edit the layout, appearance and Three.js scene in `web/landing.html`, `web/landing.css` and `web/landing.js`.
+- Edit the layout, appearance and Three.js scene in `web/landing.html`, `web/landing.css`, `web/landing.js` and `web/sculpture.js`. The college calendar reuses the same 3D model and loads the renderer on demand.
 - Run `python export_landing.py` to create a standalone `UniCircle-3D.html` with the code, graphics, font and notices embedded. Open it directly in a browser to preview offline. Its login buttons explain how to reach the separate local app.
 - Three.js 0.180.0 and Plus Jakarta Sans are included locally. See `web/THIRD-PARTY.txt` for their licenses. No Node.js installation, graphics downloads or API keys are needed to view the page.
 
@@ -38,6 +38,17 @@ python3 -m venv .venv
 .venv/bin/python demo.py
 ~~~
 
+## Update an existing checkout in VS Code
+
+Stop the running server with Ctrl+C. In the project folder on the main branch, open a PowerShell terminal and run the following commands.
+
+~~~powershell
+git pull --ff-only origin main
+.\Start-UniCircle.cmd
+~~~
+
+Reload the browser. On startup, existing databases gain the event category column and indexes. Existing proposals, tickets, accounts and notes stay in place. The demo adds sample campus activities once. Back up your private data directory before upgrading a live installation.
+
 ## Try the workflows
 
 Use separate browser profiles or a private window for simultaneous logins. Tabs in one browser profile share the active session.
@@ -52,12 +63,24 @@ Use separate browser profiles or a private window for simultaneous logins. Tabs 
 | ira@sppu.example | 20260006 | Separate junior cohort |
 | riya@sppu.example | 20260007 | City College student admin |
 
-- **Notes** opens first. Select or type any subject. Share text, a PDF or both. Files are limited to 5 MB and 30 pages. The server renders pages into a new image-only PDF. Links, selectable text and accessibility tags do not carry over, so include an accessible text version. Very complex documents may be rejected. Search, filter, bookmark and download. Only the author can edit a note. A scoped moderator can remove reported content.
-- **Community** has college and intercollege conversations, votes, comments, reports and blocking. The network feed crosses university boundaries within an age cohort. Notes stay within one university and cohort.
-- **Events** lets a student propose an event for their college. A different admin in the same college and cohort reviews the organizer and venue. This is a human review. Arrange at least two reviewers per cohort if admins will participate. After approval, the proposer can manage attendance. A free registration issues an immediate QR ticket. A fee reservation holds one seat until canceled or confirmed. The college collects fees separately. An independent admin opens Attendance and confirms receipt. There is no payment processor, automated reconciliation or refund system.
+- **Community** opens after sign-in. Campus feed is the default for new posts. Select Intercollege to reach students from other institutions in the same age group. Check the audience before posting. The upcoming activities link directly to the corresponding event.
+- **Events** includes Upcoming, My events and Past. Search by title, venue, host or description. My events lists your proposals and registrations. Category filters cover general events, guest lectures, workshops and competitions.
+- **My college** shows only upcoming approved events and posts for the college and age group assigned by the enrollment roster. College membership is verified on the server. Other colleges cannot join these events. Posts created here always default to the college audience.
 - **Attendance** accepts the code typed from a ticket or pasted by an external QR reader. Check-in is single-use. There is no built-in camera scanner.
 - **Messages** supports consent-based private chat within the college and private rooms for approved event hosts and confirmed participants. Open conversations refresh every four seconds and display up to 150 messages. Reopen Messages for new invitations. Use the profile menu to unblock a student.
 - **Admin** displays proposals and reports routed to the content author's college and cohort. Moderators see a text excerpt of reported content. They cannot browse other people's private chats. Admins have no enrollment editor in the web UI.
+
+- **Notes** is a compact list at the end of the student navigation. Select or type any subject. Share text, a PDF or both. Files are limited to 5 MB and 30 pages. The server renders pages into a new image-only PDF. Links, selectable text and accessibility tags do not carry over, so include an accessible text version. Very complex documents may be rejected. Search, filter, bookmark and download. Only the author can edit a note. A scoped moderator can remove reported content.
+
+## Check a proposal end to end
+
+1. Sign in as Vedant. Select **Events → Propose event**. Use a campus venue and a future time in IST. The form suggests 4 pm tomorrow and accepts times at least one minute ahead and up to 366 days away. Select Competition and keep the fee at zero.
+2. Submit and check **My events → Pending approval**. If the date is invalid, correct the highlighted field. Your description stays in the form.
+3. In another browser profile sign in as Meera, select **Admin** and review the proposal. Only a different authorized admin from the same college and cohort can approve it.
+4. As Anaya, open **My college → Competitions**, register, inspect the QR ticket and join the event room. Reopen the page if it was already open when the event was approved.
+5. As Vedant, open **Events → My events → Attendance** and use the ticket code to check in Anaya. A second check-in should fail. Sign in separately as Kabir to see City College’s calendar. The Pune competition should be absent.
+
+For a paid event, an independent college admin opens Attendance and manually confirms the fee after offline collection. A pending reservation holds a seat. Only a confirmed participant receives a ticket. There is no payment gateway or automated refund flow. Provide enough independent reviewers to cover any admins who participate or organize events.
 
 ## How university access works
 
@@ -106,3 +129,6 @@ The tests use temporary data. Live-mode tests use a mocked SMTP transport. The b
 This is an MVP for local evaluation. It uses SQLite and loads the user's visible feed and library in one response. It needs load testing, pagination, backups, operational monitoring and an independent security and privacy review before wider use. Isolate PDF processing with infrastructure-level resource limits and malware screening. Set campus policies for moderation, age transitions, retention, account erasure, fee disputes, refunds and organizer approval. This build does not connect to a university SIS, collect government ID documents, process online payments, or include voice/video, travel matching or AI recommendations.
 
 The included DM Sans fonts are distributed under the license in web/OFL.txt.
+
+
+Set `UC_MODEL=1` for the optional browser walkthrough with software WebGL enabled in My college. The default browser run tests the fallback. Read `TEST-RESULTS.md` for the tested scope and limitations.

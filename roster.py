@@ -33,6 +33,13 @@ def init():
     with db() as con:
         con.execute("PRAGMA journal_mode=WAL")
         con.executescript((ROOT / "schema.sql").read_text())
+        # Upgrade existing installations in place without replacing events or tickets.
+        if "category" not in {
+            row["name"] for row in con.execute("PRAGMA table_info(events)")
+        }:
+            con.execute(
+                "ALTER TABLE events ADD COLUMN category TEXT NOT NULL DEFAULT 'Event'"
+            )
     con.close()
 
 
@@ -104,10 +111,106 @@ def replace(con, rows, allowed):
         )
 
 
+def campus_examples(c):
+    """One-time content upgrade for the local demo, including existing installs."""
+    if not DEMO:
+        raise RuntimeError("Demo fixtures require demo mode")
+    c.execute("CREATE TABLE IF NOT EXISTS demo_seeds(name TEXT PRIMARY KEY)")
+    if not c.execute("INSERT OR IGNORE INTO demo_seeds VALUES('college-hub')").rowcount:
+        return
+    now = int(time.time())
+    c.execute(
+        "UPDATE events SET category='Competition' WHERE id=1 AND title='Campus Code Sprint' AND uid=2"
+    )
+    for host, category, title, venue, days, hour, seats, body in [
+        (
+            2,
+            "Guest lecture",
+            "How sound shapes cinema",
+            "Auditorium 1",
+            1,
+            14,
+            120,
+            "Hear a film composer rebuild a scene one track at a time. Stay for a Q&A about getting started in sound design.",
+        ),
+        (
+            4,
+            "Event",
+            "Afterclass • Open mic",
+            "Library courtyard",
+            3,
+            17,
+            85,
+            "Music, stand-up and spoken word. Grab a seat or sign up for a five-minute slot at the stage desk.",
+        ),
+        (
+            2,
+            "Workshop",
+            "Build your first zine",
+            "Design studio",
+            9,
+            11,
+            25,
+            "Bring a photo or a sketch. We’ll turn it into a pocket-sized publication. Paper and printing provided.",
+        ),
+        (
+            7,
+            "Competition",
+            "City College Quiz Cup",
+            "City auditorium",
+            2,
+            15,
+            50,
+            "Bring a teammate for the annual campus quiz. The first round covers music and technology.",
+        ),
+        (
+            3,
+            "Guest lecture",
+            "Designing for public spaces",
+            "City seminar room",
+            4,
+            12,
+            80,
+            "A local architect walks us through the plans for a new community park.",
+        ),
+    ]:
+        day = today() + datetime.timedelta(days=days)
+        ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
+        start = int(
+            datetime.datetime.combine(day, datetime.time(hour), ist).timestamp()
+        )
+        c.execute(
+            """INSERT INTO events(uid,category,title,venue,starts,capacity,fee,description,status)
+                 VALUES(?,?,?,?,?,?,0,?,'approved')""",
+            (host, category, title, venue, start, seats, body),
+        )
+    c.executemany(
+        "INSERT INTO posts(uid,scope,body,created) VALUES(?,'college',?,?)",
+        [
+            (
+                3,
+                "Who’s joining the City College quiz? Looking for a teammate for the music round.",
+                now - 7200,
+            ),
+            (
+                4,
+                "The music room is open for rehearsals this week. Leave your preferred open mic slot below and we’ll put together a running order.",
+                now - 3100,
+            ),
+            (
+                2,
+                "Anyone up for a photo walk after class? Meet by the library steps at 4. Phone cameras are perfect. 📸",
+                now - 720,
+            ),
+        ],
+    )
+
+
 def demo():
     init()
     with db() as c:
         if c.execute("SELECT 1 FROM people").fetchone():
+            campus_examples(c)
             return
         users = [
             ("vedant", "Vedant Mawale", "SPPU", "Pune Engineering College", "student"),
@@ -192,6 +295,7 @@ def demo():
             VALUES(2,'Campus Code Sprint','Seminar Hall A',?,60,0,'Build a campus tool in teams of three. Open to students of our college.','approved')""",
             (now + 604800,),
         )
+        campus_examples(c)
     c.close()
 
 

@@ -231,6 +231,129 @@ class TestCampus(unittest.TestCase):
             decision="declined",
         )
 
+    def test_proposal_boundaries_and_feedback(self):
+        c = self.sign(1)
+        now = int(time.time())
+        form = dict(
+            title="Tournament",
+            description="Teams of five",
+            venue="Lab 2",
+            capacity=20,
+            fee=0,
+            category="Competition",
+        )
+        with patch.object(app, "now", return_value=now):
+            for invalid, message in [
+                (None, "valid"),
+                (True, "valid"),
+                ("tomorrow", "valid"),
+                (now - 1, "one minute"),
+                (now + 59, "one minute"),
+                (now + 366 * 86400 + 1, "366 days"),
+            ]:
+                r = call(c, "event", 400, starts=invalid, **form)
+                self.assertEqual(r["field"], "starts")
+                self.assertIn(message, r["error"])
+            call(c, "event", 400, starts=now + 60, **dict(form, category="Unknown"))
+            self.assertFalse(any(e["status"] == "pending" for e in state(c)["events"]))
+            for start in [now + 60, now + 366 * 86400]:
+                call(c, "event", starts=start, **form)
+            pending = [e for e in state(c)["events"] if e["status"] == "pending"]
+            self.assertEqual(
+                [e["starts"] for e in pending], [now + 60, now + 366 * 86400]
+            )
+            self.assertEqual(pending[0]["category"], "Competition")
+        admin = self.sign(4)
+        with patch.object(app, "now", return_value=now + 61):
+            call(admin, "review", 409, id=pending[0]["id"], decision="approved")
+            call(admin, "review", id=pending[0]["id"], decision="rejected")
+        self.assertEqual(event(c, pending[0]["id"])["status"], "rejected")
+
+    def test_private_calendar_and_campus_posts(self):
+        student, peer, other, admin, unrelated, junior, foreign_admin = map(
+            self.sign, (1, 2, 3, 4, 5, 6, 7)
+        )
+        campus = state(student)
+        self.assertEqual({e["category"] for e in campus["events"]}, set(app.CATEGORIES))
+        self.assertIn(
+            "City College Quiz Cup", [e["title"] for e in state(other)["events"]]
+        )
+        self.assertNotIn(
+            "City College Quiz Cup", [e["title"] for e in campus["events"]]
+        )
+        call(
+            student,
+            "post",
+            scope="college",
+            body="Private reading club",
+            college="City College",
+        )
+        post = state(student)["posts"][0]["id"]
+        call(peer, "comment", id=post, body="Joining")
+        e = create(student)
+        self.assertNotIn(e, [row["id"] for row in state(peer)["events"]])
+        call(admin, "review", id=e, decision="approved")
+        self.assertEqual(event(peer, e)["category"], "Event")
+        self.assertNotIn("roster", event(peer, e))
+        for c in [other, foreign_admin, unrelated, junior]:
+            filtered = call(
+                c, "state", college=campus["me"]["college"], role="admin", uni="SPPU"
+            )
+            self.assertNotIn(e, [row["id"] for row in filtered["events"]])
+            self.assertNotIn(post, [row["id"] for row in filtered["posts"]])
+            call(c, "register", 403, id=e)
+            call(c, "comment", 403, id=post, body="Hello")
+            call(c, "vote", 403, id=post, value=1)
+            call(c, "messages", 403, room="e" + str(e))
+        self.assertEqual(len(state(student)["posts"][0]["replies"]), 1)
+
+    def test_scoped_dashboard_payloads(self):
+        student, other, admin = map(self.sign, (1, 3, 4))
+        pending = create(student)
+        call(student, "register", id=1)
+        call(student, "state", 403, section="Admin")
+        call(student, "state", 400, section="Other")
+        self.assertEqual(
+            call(admin, "state", section="Admin")["events"][0]["id"], pending
+        )
+        home = call(student, "state", section="Community")
+        self.assertFalse(home["notes"] or home["peers"])
+        self.assertTrue(home["posts"])
+        self.assertNotIn("code", home["events"][0])
+        self.assertNotIn("qr", home["events"][0])
+        self.assertTrue(call(student, "state", section="Messages")["events"][0]["code"])
+        calendar = call(student, "state", section="My college")
+        self.assertTrue(all(p["scope"] == "college" for p in calendar["posts"]))
+        self.assertTrue(all(e["status"] == "approved" for e in calendar["events"]))
+        self.assertTrue(next(e for e in calendar["events"] if e["id"] == 1)["qr"])
+        self.assertIn(
+            pending,
+            [e["id"] for e in call(student, "state", section="Events")["events"]],
+        )
+        for section in ("Community", "My college", "Events", "Messages"):
+            rows = call(
+                other, "state", section=section, college="Pune Engineering College"
+            )
+            self.assertNotIn(1, [e["id"] for e in rows["events"]])
+        notes = call(student, "state", section="Notes")
+        self.assertFalse(notes["events"] or notes["posts"] or notes["peers"])
+        self.assertTrue(notes["notes"])
+
+    def test_schema_upgrade_preserves_tickets_and_demo(self):
+        student = self.sign(1)
+        call(student, "register", id=1)
+        code = event(student, 1)["code"]
+        baseline = state(student)
+        with roster.db() as c:
+            c.execute("ALTER TABLE events DROP COLUMN category")
+        c.close()
+        roster.demo()
+        roster.demo()
+        self.assertEqual(event(student, 1)["code"], code)
+        self.assertEqual(event(student, 1)["category"], "Event")
+        self.assertEqual(len(state(student)["events"]), len(baseline["events"]))
+        self.assertEqual(len(state(student)["posts"]), len(baseline["posts"]))
+
     def test_review_qr_attendance_rooms(self):
         c, b, k, admin, wrong = map(self.sign, (1, 2, 3, 4, 7))
         i = create(c, capacity=1)

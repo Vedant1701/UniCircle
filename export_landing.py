@@ -29,7 +29,7 @@ def export(output):
     ]:
         data = b64encode((WEB / name).read_bytes()).decode("ascii")
         page = page.replace("/static/" + name, f"data:{mime};base64,{data}")
-    for name in ("three.min.js", "landing.js"):
+    for name in ("three.min.js", "sculpture.js", "landing.js"):
         script = read(name).replace("</script", "<\\/script")
         page = page.replace(
             f'<script src="/static/{name}" defer></script>',

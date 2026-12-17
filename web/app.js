@@ -1,23 +1,34 @@
 "use strict";
-let S,
+let revision = 0,
+  S,
   email = "",
   challenge = "",
   demo = false,
-  page = "Notes",
+  page = "Community",
   tab = "All notes",
   subject = "",
   search = "",
   feed = 0,
+  eventSearch = "",
+  category = "All",
+  eventTab = "Upcoming",
   room = "",
   lastLog = "";
 function reset() {
+  revision++;
   S = null;
   email = challenge = subject = search = room = lastLog = "";
-  page = "Notes";
+  page = "Community";
   tab = "All notes";
   feed = 0;
+  resetEvents();
   dlg.close();
   signIn();
+}
+function resetEvents(tab = "Upcoming") {
+  eventSearch = "";
+  category = "All";
+  eventTab = tab;
 }
 async function api(a, data = {}) {
   const res = await fetch("/api/" + a, {
@@ -30,7 +41,9 @@ async function api(a, data = {}) {
     .catch(() => ({ error: "Server unavailable. Try again." }));
   if (!res.ok) {
     if (res.status === 401 && a !== "verify") reset();
-    throw new Error(result.error || "Please try again.");
+    throw Object.assign(new Error(result.error || "Please try again."), {
+      field: result.field,
+    });
   }
   return result;
 }
@@ -47,7 +60,12 @@ function error(e) {
   el.scrollIntoView({ block: "nearest" });
 }
 async function refresh() {
-  S = await api("state");
+  // Ignore responses for a page the student has already left.
+  const id = ++revision;
+  const next = await api("state", { section: page });
+  if (id !== revision) return;
+  S = next;
+  S.received = performance.now();
   shell();
 }
 async function change(a, d = {}, message = "") {
@@ -95,6 +113,10 @@ setInterval(() => {
   if (S && page === "Messages" && room && !document.hidden) loadMessages();
 }, 4000);
 document.addEventListener("input", (e) => {
+  if (e.target.id === "eventSearch") {
+    eventSearch = e.target.value;
+    $("#list").innerHTML = eventList();
+  }
   if (e.target.id === "search") {
     search = e.target.value;
     $("#cards").innerHTML = cards();
@@ -143,18 +165,28 @@ document.addEventListener("submit", async (e) => {
         feed = d.scope === "network" ? 1 : 0;
         await change("post", d);
         break;
-      case "event":
-        await change(
-          "event",
-          {
-            ...d,
-            capacity: +d.capacity,
-            fee: +d.fee,
-            starts: new Date(d.starts + ":00+05:30").getTime() / 1000,
-          },
-          "Submitted for college approval",
-        );
+      case "event": {
+        const starts = f.elements.starts.valueAsNumber / 1000 - IST_SECONDS;
+        if (!Number.isInteger(starts))
+          return timeError("Choose a valid start date and time in IST.");
+        if (starts < scheduleNow() + S.schedule.min)
+          return timeError(
+            "Choose a start time at least one minute from now (IST).",
+          );
+        await api("event", {
+          ...d,
+          capacity: +d.capacity,
+          fee: +d.fee,
+          starts,
+        });
+        dlg.close();
+        page = "Events";
+        resetEvents("My events");
+        await refresh();
+        window.scrollTo(0, 0);
+        toast("Submitted for college approval");
         break;
+      }
       case "report":
         await change(
           "report",
@@ -175,7 +207,8 @@ document.addEventListener("submit", async (e) => {
         if (f.id.startsWith("reply")) await change("comment", { id, ...d });
     }
   } catch (e) {
-    error(e);
+    if (e.field === "starts" && dlg.open && $("#event")) timeError(e.message);
+    else error(e);
   } finally {
     b.disabled = false;
   }
@@ -218,8 +251,29 @@ document.addEventListener("click", async (ev) => {
         );
         break;
       case "nav":
-        page = k;
+      case "jump":
+        page = a === "jump" ? "Events" : k;
+        resetEvents();
         await refresh();
+        if (a === "jump" && $("#event-" + id)) {
+          const card = $("#event-" + id);
+          card.focus({ preventScroll: true });
+          card.scrollIntoView({ block: "center" });
+        } else window.scrollTo(0, 0);
+        break;
+      case "category":
+        category = k;
+        document
+          .querySelectorAll(".pills button")
+          .forEach((el) => el.classList.toggle("chosen", el === b));
+        $("#list").innerHTML = eventList();
+        break;
+      case "eventTab":
+        resetEvents(k);
+        view();
+        break;
+      case "comment":
+        $("#reply" + id + " input").focus();
         break;
       case "tab":
         tab = k;
@@ -261,7 +315,7 @@ document.addEventListener("click", async (ev) => {
       case "createPost":
         modal(
           "New post",
-          `<form id="post"><label>Audience<select name="scope"><option value="college">My college</option><option value="network" ${feed ? "selected" : ""}>Intercollege</option></select></label>${area("", "Discussion", 3000) + submit("Publish post")}</form>`,
+          `<form id="post"><label>Audience<select name="scope"><option value="college">My college</option>${page === "My college" ? "" : `<option value="network" ${feed ? "selected" : ""}>Intercollege</option>`}</select></label>${area("", "Discussion", 3000) + submit("Publish post")}</form>`,
         );
         break;
       case "up":
@@ -274,11 +328,7 @@ document.addEventListener("click", async (ev) => {
         break;
       }
       case "propose":
-        modal(
-          "Propose an event",
-          `<form id="event">${input("title", "Event title") + input("venue", "Approved campus venue") + input("starts", "Start date and time (IST)", "datetime-local") + input("capacity", "Capacity", "number", 50, 'min="1" max="10000"') + input("fee", "Fee in ₹ (0 for free)", "number", 0, 'min="0" max="100000"')}
- <small>Fees are collected by your college offline. An independent college admin must confirm each fee.</small><label>Description<textarea name="description" maxlength="2000" required></textarea></label>${submit("Submit for approval")}</form>`,
-        );
+        propose();
         break;
       case "approve":
       case "reject":
@@ -308,7 +358,7 @@ document.addEventListener("click", async (ev) => {
           `<div class="ticket"><h3>${esc(event.title)}</h3><p>${eventTime(event.starts)}</p><canvas aria-label="QR ticket"></canvas><code>${event.code}</code><p>${event.checked ? "Checked in" : "Show this code at the entrance."}</p></div>`,
         );
         const q = event.qr,
-          canvas = $("canvas"),
+          canvas = dlg.querySelector("canvas"),
           ctx = canvas.getContext("2d");
         canvas.width = canvas.height = (q.length + 8) * 8;
         ctx.fillStyle = "white";
