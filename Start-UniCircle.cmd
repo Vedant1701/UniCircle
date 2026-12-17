@@ -19,7 +19,7 @@ echo Open http://127.0.0.1:8080 when the server starts. Keep this window open.
 echo Demo account: vedant@sppu.example   PRN: 20260001
 echo The six-digit verification code will appear here after you request it.
 echo.
-".venv\Scripts\python.exe" demo.py
+".venv\Scripts\python.exe" demo.py %1
 if errorlevel 1 goto problem
 exit /b
 :problem

@@ -7,6 +7,10 @@ from reportlab.pdfgen.canvas import Canvas
 import pypdfium2 as pdf
 
 temp = tempfile.TemporaryDirectory()
+# Regression tests never contact a configured gateway.
+for key in list(os.environ):
+    if key.startswith("UC_RAZORPAY_"):
+        del os.environ[key]
 os.environ.update(UC_MODE="demo", UC_DATA=temp.name, UC_ORIGIN="http://127.0.0.1:8080")
 import app, roster
 from starlette.testclient import TestClient
@@ -77,7 +81,7 @@ class TestCampus(unittest.TestCase):
         c = client()
         for (
             a
-        ) in "state note save post comment vote delete event review register cancel confirm checkin invite respond block unblock messages send report resolve".split():
+        ) in "state note save post comment vote delete event review register cancel confirm checkin invite respond block unblock messages send report resolve payment_info payment_order payment_sync payment_verify".split():
             call(c, a, 401)
         self.assertEqual(c.get("/pdf/1").status_code, 401)
         self.assertEqual(c.get("/private/demo/secret").status_code, 404)

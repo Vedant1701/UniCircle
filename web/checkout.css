@@ -1,0 +1,221 @@
+[hidden] {
+  display: none !important;
+}
+body {
+  min-height: 100svh;
+  background:
+    radial-gradient(ellipse at 20% 16%, #33205c66, transparent 58%), #090912;
+  display: grid;
+  place-items: center;
+  padding: 36px 5vw;
+}
+.checkout {
+  width: min(940px, 90vw);
+  margin: auto;
+}
+.checkoutNav,
+.stubBase,
+.eyeline,
+.testLabel {
+  display: flex;
+  align-items: center;
+}
+.checkoutNav {
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+.checkoutNav .brand {
+  padding: 0;
+  color: var(--ink);
+  font-size: 23px;
+}
+.pass {
+  display: grid;
+  grid-template-columns: 44% 56%;
+  border: 1px solid #ffffff26;
+  border-radius: 27px;
+  background: #141322;
+  box-shadow: 0 34px 110px #0006;
+  overflow: hidden;
+}
+.pass section {
+  min-width: 0;
+  padding: clamp(24px, 4vw, 48px);
+  overflow-wrap: anywhere;
+}
+.stub {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  background: linear-gradient(145deg, #422582, #22184a 65%);
+  border-right: 1px dashed #e7dbff77;
+  overflow: hidden;
+}
+.stub:after {
+  content: "";
+  position: absolute;
+  width: 84%;
+  aspect-ratio: 1;
+  background: url(knot.webp) center / contain no-repeat;
+  right: -22%;
+  bottom: -16%;
+  z-index: -1;
+  opacity: 0.78;
+  transform: rotate(16deg);
+}
+.eyeline,
+.testLabel {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  font-weight: 800;
+  color: var(--acid);
+}
+.eyeline:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+.stub h1 {
+  font-size: clamp(32px, 4vw, 50px);
+  margin: 26px 0 16px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.stub p {
+  font-size: 15px;
+  color: #e2dafe;
+  font-weight: 600;
+}
+.stubBase {
+  margin-top: auto;
+  gap: 10px;
+  padding-top: 104px;
+  font-size: 13px;
+}
+.stubBase strong {
+  font-size: 26px;
+  letter-spacing: -0.05em;
+}
+.testLabel {
+  background: #bdee830f;
+  border: 1px solid #bdee8340;
+  padding: 6px 12px;
+  border-radius: 22px;
+}
+.payPanel h2 {
+  margin: 32px 0 20px;
+  font-size: clamp(24px, 3vw, 30px);
+}
+.payPanel .row b {
+  font-size: 16px;
+  font-style: italic;
+  color: #d1beff;
+}
+.total {
+  padding-block: 13px;
+  border-block: 1px solid var(--line);
+  color: #c7c2df;
+}
+.total strong {
+  color: white;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+#status {
+  margin-top: 21px;
+  color: #ebe8ff;
+}
+#hold {
+  color: var(--acid);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#help p {
+  font-size: 13px;
+}
+#help code {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  background: #090817;
+  padding: 12px;
+  border-radius: 10px;
+  user-select: all;
+}
+.payActions {
+  display: grid;
+  gap: 10px;
+  margin: 24px 0 18px;
+}
+.payActions button,
+.payActions a {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+.payActions .primary {
+  color: #18122a;
+  background: var(--acid);
+}
+.payActions .primary:hover {
+  background: #e4ffab;
+}
+.payPanel small {
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 700px) {
+  body {
+    padding: 22px 5vw;
+  }
+  .checkoutNav {
+    margin-bottom: 19px;
+  }
+  .checkoutNav .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .checkoutNav a:last-child {
+    font-size: 12px;
+    padding: 6px 0;
+  }
+  .checkoutNav .brand img {
+    width: 30px;
+  }
+  .pass {
+    display: block;
+    border-radius: 22px;
+  }
+  .stub {
+    border-right: 0;
+    border-bottom: 1px dashed #e7dbff77;
+  }
+  .stub h1 {
+    font-size: 28px;
+    margin: 15px 0 12px;
+  }
+  .stub p {
+    font-size: 13px;
+    margin-top: 4px;
+    max-width: 83%;
+  }
+  .stub:after {
+    width: 42%;
+    bottom: -23%;
+    right: -12%;
+    opacity: 0.48;
+  }
+  .stubBase {
+    display: none;
+  }
+  .payPanel h2 {
+    margin: 24px 0 14px;
+  }
+}

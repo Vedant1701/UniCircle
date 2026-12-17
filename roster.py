@@ -116,6 +116,13 @@ def campus_examples(c):
     if not DEMO:
         raise RuntimeError("Demo fixtures require demo mode")
     c.execute("CREATE TABLE IF NOT EXISTS demo_seeds(name TEXT PRIMARY KEY)")
+    if c.execute("INSERT OR IGNORE INTO demo_seeds VALUES('test-checkout')").rowcount:
+        c.execute(
+            """INSERT INTO events(uid,category,title,venue,starts,capacity,fee,description,status)
+            VALUES(2,'Workshop','Studio sessions • Sound design','Media lab',?,24,150,
+            'Build a short soundtrack from field recordings. Bring your headphones. This is a demo event.','approved')""",
+            (int(time.time()) + 12 * 86400,),
+        )
     if not c.execute("INSERT OR IGNORE INTO demo_seeds VALUES('college-hub')").rowcount:
         return
     now = int(time.time())

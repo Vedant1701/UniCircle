@@ -69,7 +69,6 @@ Use separate browser profiles or a private window for simultaneous logins. Tabs 
 - **Attendance** accepts the code typed from a ticket or pasted by an external QR reader. Check-in is single-use. There is no built-in camera scanner.
 - **Messages** supports consent-based private chat within the college and private rooms for approved event hosts and confirmed participants. Open conversations refresh every four seconds and display up to 150 messages. Reopen Messages for new invitations. Use the profile menu to unblock a student.
 - **Admin** displays proposals and reports routed to the content author's college and cohort. Moderators see a text excerpt of reported content. They cannot browse other people's private chats. Admins have no enrollment editor in the web UI.
-
 - **Notes** is a compact list at the end of the student navigation. Select or type any subject. Share text, a PDF or both. Files are limited to 5 MB and 30 pages. The server renders pages into a new image-only PDF. Links, selectable text and accessibility tags do not carry over, so include an accessible text version. Very complex documents may be rejected. Search, filter, bookmark and download. Only the author can edit a note. A scoped moderator can remove reported content.
 
 ## Check a proposal end to end
@@ -80,7 +79,37 @@ Use separate browser profiles or a private window for simultaneous logins. Tabs 
 4. As Anaya, open **My college → Competitions**, register, inspect the QR ticket and join the event room. Reopen the page if it was already open when the event was approved.
 5. As Vedant, open **Events → My events → Attendance** and use the ticket code to check in Anaya. A second check-in should fail. Sign in separately as Kabir to see City College’s calendar. The Pune competition should be absent.
 
-For a paid event, an independent college admin opens Attendance and manually confirms the fee after offline collection. A pending reservation holds a seat. Only a confirmed participant receives a ticket. There is no payment gateway or automated refund flow. Provide enough independent reviewers to cover any admins who participate or organize events.
+For **Reserve · pay at college**, an independent college admin opens Attendance and confirms the fee after offline collection. Provide enough independent reviewers to cover admins who participate or organize events. The online test flow is separate and only the gateway can confirm those reservations.
+
+## Razorpay checkout for paid events
+
+**Test mode only.** The checkout integration runs against the isolated demo database. The institutional application still uses offline fees. The demo refuses live keys, and the institutional server rejects test payment configuration. No money is collected or settled.
+
+### Preview with no keys
+
+Start the demo normally. Sign in as Vedant and open **Events → Studio sessions • Sound design → Preview checkout**. The ₹150 preview will show the fee without contacting Razorpay or holding a seat. The sample workshop is seeded once for both new and existing demo databases. You can also use any approved future paid event organized by another student.
+
+### Try a test transaction
+
+1. Stop the local server. In the project folder, open a VS Code terminal and run the following command on Windows.
+
+   ~~~powershell
+   .\Start-UniCircle.cmd --razorpay-test
+   ~~~
+
+   With the Python environment already activated, the equivalent command on any supported platform is `python demo.py --razorpay-test`.
+
+2. Use an authorized Razorpay **test** key ID beginning with `rzp_test_` and its test secret at the local prompts. The secret is hidden. Keep all secrets out of chat, GitHub, screenshots and browser code. For an automated test environment the server can instead read `UC_RAZORPAY_KEY_ID` and `UC_RAZORPAY_KEY_SECRET`. Use the same test account while there are open orders.
+3. Open [UniCircle locally](http://127.0.0.1:8080/app) and sign in with the demo identity above. Select the workshop, **Pay online · Test**, then **Pay ₹150 · Test**. Use only the provider's [test checkout options](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/). The gateway needs network access.
+4. After capture, open **My events → My ticket** for the labeled test QR. If authorization is pending, wait for capture and use **Check payment status**. Reopen **Resume test checkout** after an interrupted session to reconcile the same order. The app does not initiate manual capture.
+5. The hold ends after 15 minutes or at the event start, whichever comes first. Closing the payment window keeps the hold available for a retry. The next availability check releases expired holds. If a verified capture arrives too late or the student loses access, the order goes to `review` and cannot issue a replacement ticket.
+
+### Verification and limits
+
+- The server creates an INR order from the approved fee in paise. The browser receives the public key ID and order details. The app does not send student names, PRNs or university email addresses to the gateway as prefill data.
+- The server checks the [checkout signature](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/) against the stored order and independently checks the [payment status](https://razorpay.com/docs/api/payments/fetch-with-id/), amount, currency and refund fields. It can also [fetch payments for the order](https://razorpay.com/docs/api/orders/fetch-payments/) when a browser callback is missing.
+- The optional `POST /webhooks/razorpay` handler accepts signed `payment.captured` and `order.paid` notifications. It verifies the [original request bytes](https://razorpay.com/docs/webhooks/validate-test/) with a separate `UC_RAZORPAY_WEBHOOK_SECRET`. The endpoint is disabled when that secret is absent. The local server is not publicly reachable. Use status checks locally and keep the demo on loopback.
+- Booking, callback and notification tests use disposable data and controlled provider responses. Actual sandbox checkout, external webhook delivery, bank settlements, disputes, refunds and production payment operations remain unverified or unimplemented. Never use demo tickets for real admission.
 
 ## How university access works
 
@@ -116,9 +145,10 @@ With the demo stopped and the virtual environment active, run the following from
 
 ~~~sh
 python -m pip install -r requirements-test.txt
-python -m unittest -v test_app test_live
+python -m unittest -v test_app test_live test_payments
 python -m playwright install chromium
 python browser_test.py
+python payment_browser_test.py
 python landing_test.py
 ~~~
 

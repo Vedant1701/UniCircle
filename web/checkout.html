@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Event checkout · UniCircle</title>
+    <link rel="icon" href="/static/logo.svg" />
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="stylesheet" href="/static/checkout.css" />
+    <script src="/static/checkout.js" defer></script>
+  </head>
+  <body>
+    <main class="checkout">
+      <div class="checkoutNav">
+        <a href="/app#events" class="brand"
+          ><img src="/static/logo.svg" alt="" />UniCircle</a
+        >
+        <a href="/app#events">← Back to events</a>
+      </div>
+      <div class="pass">
+        <section class="stub">
+          <div class="eyeline">Campus event</div>
+          <h1 id="title">Event checkout</h1>
+          <p id="when"></p>
+          <p id="where"></p>
+          <div class="stubBase"><strong>01</strong>Student pass</div>
+        </section>
+        <section class="payPanel">
+          <div class="row">
+            <span class="testLabel">Test mode</span><b>Razorpay</b>
+          </div>
+          <h2 id="subtitle">Review your booking</h2>
+          <div id="summary" hidden>
+            <div class="row total">
+              <span>One seat</span><strong id="fee"></strong>
+            </div>
+          </div>
+          <p id="status" role="status" aria-live="polite">
+            Loading event details…
+          </p>
+          <p id="hold" hidden></p>
+          <div id="help" hidden>
+            <p>
+              To try the Razorpay sandbox, restart UniCircle from the VS Code
+              terminal with the command below. Enter test credentials only in
+              the terminal.
+            </p>
+            <code>.\Start-UniCircle.cmd --razorpay-test</code>
+          </div>
+          <div class="payActions">
+            <button class="primary" id="pay" hidden>
+              Continue to Razorpay
+            </button>
+            <button class="secondary" id="check" hidden>
+              Check payment status
+            </button>
+            <a id="result" class="primary" href="/app#my-events" hidden
+              >View my tickets →</a
+            >
+            <a id="retry" class="secondary" href="/app#events" hidden
+              >Return to events</a
+            >
+          </div>
+          <small
+            >No real money moves. Use test details only. UniCircle never asks
+            for your card number or UPI PIN.</small
+          >
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

@@ -341,6 +341,9 @@ document.addEventListener("click", async (ev) => {
             decision: a === "approve" ? "approved" : "rejected",
           });
         break;
+      case "checkout":
+        location.assign("/checkout/" + id);
+        break;
       case "register":
         if (
           !event.fee ||
@@ -355,7 +358,7 @@ document.addEventListener("click", async (ev) => {
       case "ticket": {
         modal(
           "Entry ticket",
-          `<div class="ticket"><h3>${esc(event.title)}</h3><p>${eventTime(event.starts)}</p><canvas aria-label="QR ticket"></canvas><code>${event.code}</code><p>${event.checked ? "Checked in" : "Show this code at the entrance."}</p></div>`,
+          `<div class="ticket"><h3>${esc(event.title)}</h3><p>${eventTime(event.starts)}</p><canvas aria-label="QR ticket"></canvas><code>${event.code}</code>${event.checkout ? '<strong class="testTicket">Test payment · Demo ticket</strong>' : ""}<p>${event.checked ? "Checked in" : "Show this code at the entrance."}</p></div>`,
         );
         const q = event.qr,
           canvas = dlg.querySelector("canvas"),
@@ -433,6 +436,11 @@ document.addEventListener("click", async (ev) => {
   try {
     const config = await (await fetch("/mode")).json();
     demo = config.demo;
+    if (config.session && ["#my-events", "#events"].includes(location.hash)) {
+      page = "Events";
+      resetEvents(location.hash === "#my-events" ? "My events" : "Upcoming");
+      history.replaceState(null, "", "/app");
+    }
     if (config.session) await refresh();
     else signIn();
   } catch (e) {

@@ -37,6 +37,7 @@ def exercise(p, root):
             "--enable-unsafe-swiftshader",
             "--in-process-gpu",
             "--enable-webgl",
+            "--disable-gpu-compositing",
         ],
     )
     t = b.new_page(viewport={"width": 1366, "height": 810})

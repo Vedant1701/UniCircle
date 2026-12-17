@@ -348,6 +348,32 @@ function eventList() {
   );
   return `<div class="eventList">${matches.map(eventCard).join("") || empty(eventSearch || category !== "All" ? "No matching events. Try another title or type." : mine ? "Events you propose or join will appear here." : past ? "No past events." : "No upcoming events yet.")}</div>`;
 }
+function bookingActions(e, open, host, full) {
+  if (e.code) return btn("ticket", "My ticket", e.id, "primary");
+  if (e.checkout) {
+    return open ? btn("checkout", "Resume test checkout", e.id, "primary") : "";
+  }
+  if (e.registered) return "<strong>Awaiting fee confirmation</strong>";
+  if (!open || host || full) return "";
+  if (!e.fee) return btn("register", "Register", e.id, "primary");
+  const online = demo
+    ? btn(
+        "checkout",
+        S.testCheckout ? "Pay online · Test" : "Preview checkout",
+        e.id,
+        S.testCheckout ? "primary" : "secondary",
+      )
+    : "";
+  return (
+    online +
+    btn(
+      "register",
+      "Reserve · pay at college",
+      e.id,
+      S.testCheckout ? "secondary" : "primary",
+    )
+  );
+}
 function eventCard(e) {
   const open = e.starts > scheduleNow(),
     host = e.uid === S.me.id,
@@ -377,10 +403,9 @@ function eventCard(e) {
  ${
    approved
      ? `<div class="tools">
- ${!host && !e.registered && open && !full ? btn("register", e.fee ? "Reserve · pay at college" : "Register", e.id, "primary") : ""}
- ${e.code ? btn("ticket", "My ticket", e.id, "primary") : e.registered ? "<strong>Awaiting fee confirmation</strong>" : ""}
+ ${bookingActions(e, open, host, full)}
  ${e.code || host ? btn("room", "Event room", "e" + e.id, "secondary") : ""}
- ${e.registered && !e.checked && (!e.code || !e.fee) && open ? btn("cancel", "Cancel reservation", e.id) : ""}
+ ${e.registered && !e.checkout && !e.checked && (!e.code || !e.fee) && open ? btn("cancel", "Cancel reservation", e.id) : ""}
  ${e.roster ? btn("manage", "Attendance", e.id) : ""}
  ${!host ? actions("event", e) : ""}</div>`
      : ""
@@ -406,7 +431,7 @@ function propose() {
  <small id="timeHelp">India time · At least one minute ahead, within 366 days.</small>
  <small id="timeError" class="error" role="alert"></small></div>
  <div class="pair">${input("capacity", "Capacity", "number", 50, 'min="1" max="10000"')}${input("fee", "Fee in ₹ (0 for free)", "number", 0, 'min="0" max="100000"')}</div>
- <small>Fees are collected and confirmed by your college offline.</small>
+ <small>${S.testCheckout ? "Test payments use Razorpay. College staff confirm offline fees." : "Fees are collected and confirmed by your college offline."}</small>
  <label>Description<textarea name="description" maxlength="2000" required></textarea></label>${submit("Submit for approval")}</form>`,
   );
   const field = $("#event [name=starts]");
@@ -435,7 +460,7 @@ function manage(e) {
   modal(
     "Attendance",
     `<h3>${esc(e.title)}</h3><form id="checkin" data-id="${e.id}">${input("code", "Ticket code from QR scanner or ticket") + submit("Check in")}</form>
- ${e.roster.map((t) => `<div class="person">${esc(t.name)}${t.checked ? "Checked in" : t.confirmed ? "Confirmed" : S.me.role === "admin" && e.uid !== S.me.id && t.uid !== S.me.id ? btn("confirm", "Confirm fee", e.id + "-" + t.uid) : "Awaiting payment"}</div>`).join("")}`,
+ ${e.roster.map((t) => `<div class="person">${esc(t.name)}${t.checked ? "Checked in" : t.confirmed ? (t.checkout ? "Test payment confirmed" : "Confirmed") : t.checkout ? "Online checkout pending" : S.me.role === "admin" && e.uid !== S.me.id && t.uid !== S.me.id ? btn("confirm", "Confirm fee", e.id + "-" + t.uid) : "Awaiting payment"}</div>`).join("")}`,
   );
 }
 function admin() {

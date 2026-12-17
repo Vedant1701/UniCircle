@@ -51,3 +51,17 @@ CREATE INDEX IF NOT EXISTS post_comments ON comments(post,id);
 CREATE INDEX IF NOT EXISTS post_votes ON votes(post);
 CREATE INDEX IF NOT EXISTS room_messages ON messages(room,id);
 CREATE INDEX IF NOT EXISTS host_events ON events(uid,starts);
+
+-- Never store card details, payment signatures or API secrets. Retain expired
+-- attempts so a late notification cannot be applied to a newer reservation.
+CREATE TABLE IF NOT EXISTS payment_orders(
+ receipt TEXT PRIMARY KEY, event INTEGER NOT NULL REFERENCES events,
+ uid INTEGER NOT NULL REFERENCES people, amount INTEGER NOT NULL CHECK(amount > 0),
+ order_id TEXT UNIQUE, payment_id TEXT UNIQUE,
+ state TEXT NOT NULL CHECK(state IN ('creating','open','paid','expired','review')),
+ created INTEGER NOT NULL, expires INTEGER NOT NULL, settled INTEGER
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_order ON payment_orders(event,uid)
+ WHERE state IN ('creating','open','paid');
+CREATE INDEX IF NOT EXISTS pending_expiry ON payment_orders(expires)
+ WHERE state IN ('creating','open');

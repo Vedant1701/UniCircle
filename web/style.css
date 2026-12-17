@@ -1625,3 +1625,10 @@ progress::-webkit-progress-bar {
     z-index: 1;
   }
 }
+
+.testTicket {
+  display: block;
+  padding-top: 12px;
+  font-size: 13px;
+  color: var(--acid);
+}

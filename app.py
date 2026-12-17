@@ -12,9 +12,14 @@ from starlette.responses import Response, JSONResponse, FileResponse
 from starlette.routing import Route, Mount
 from starlette.staticfiles import StaticFiles
 from reportlab.graphics.barcode import qrencoder
+import payments
 from roster import db, DEMO, ROOT, DATA, protect, today, prn_hash, demo, init
 
 ORIGIN = os.environ.get("UC_ORIGIN", "http://127.0.0.1:8080" if DEMO else "")
+try:
+    GATEWAY = payments.Razorpay.configured(DEMO)
+except ValueError as exc:
+    sys.exit(str(exc))
 COOKIE = "uc_demo" if DEMO else "__Host-uc"
 
 
@@ -376,6 +381,7 @@ class Campus:
             "notes": [],
             "posts": [],
             "events": [],
+            "testCheckout": bool(GATEWAY),
             "schedule": {
                 "now": now(),
                 "min": MIN_LEAD,
@@ -491,8 +497,10 @@ class Campus:
                 allrows(
                     c,
                     """SELECT e.*,p.name,(SELECT count(*) FROM tickets WHERE event=e.id) AS taken,
-              t.uid IS NOT NULL AS registered,t.code,t.checked FROM events e JOIN people p ON p.id=e.uid
-              LEFT JOIN tickets t ON t.event=e.id AND t.uid=? WHERE p.uni=? AND p.college=? AND p.cohort=?
+              t.uid IS NOT NULL AS registered,t.code,t.checked,o.state AS checkout FROM events e JOIN people p ON p.id=e.uid
+              LEFT JOIN tickets t ON t.event=e.id AND t.uid=?
+              LEFT JOIN payment_orders o ON o.event=t.event AND o.uid=t.uid AND o.state IN ('creating','open','paid')
+              WHERE p.uni=? AND p.college=? AND p.cohort=?
               AND (e.status='approved' OR e.uid=? OR ?) AND (? OR (e.status='approved' AND e.starts>?)) ORDER BY e.starts""",
                     u,
                     self.uni,
@@ -512,8 +520,9 @@ class Campus:
                 [e for e in out["events"] if e["uid"] == u or self.admin],
                 "roster",
                 "event",
-                """SELECT t.event,t.uid,p.name,t.checked,t.code IS NOT NULL AS confirmed FROM tickets t
-                JOIN people p ON p.id=t.uid WHERE t.event IN ({})""",
+                """SELECT t.event,t.uid,p.name,t.checked,t.code IS NOT NULL AS confirmed,o.state AS checkout FROM tickets t
+                JOIN people p ON p.id=t.uid LEFT JOIN payment_orders o ON o.event=t.event AND o.uid=t.uid
+                AND o.state IN ('creating','open','paid') WHERE t.event IN ({})""",
             )
         if section in (None, "Messages"):
             peer_ids = {p["id"] for p in out["peers"]}
@@ -808,6 +817,11 @@ class Campus:
                 self.admin and e["uid"] != u and number(d, "student") != u and e["fee"]
             )
             require(
+                not payments.current(c, id, d["student"]),
+                "Online reservations require gateway confirmation.",
+                409,
+            )
+            require(
                 run(
                     c,
                     "UPDATE tickets SET code=? WHERE event=? AND uid=? AND code IS NULL",
@@ -817,6 +831,11 @@ class Campus:
                 ).rowcount
             )
         elif a == "cancel":
+            require(
+                not payments.current(c, id, u),
+                "Online seat holds expire automatically.",
+                409,
+            )
             require(
                 run(
                     c,
@@ -841,8 +860,189 @@ def identity(c, cookie):
     return p
 
 
+def payment_action(c, action, data, cookie):
+    """Only an enrolled participant may start or inspect their own checkout."""
+    require(DEMO, "Test checkout is disabled.", 404)
+    with c:
+        c.execute("BEGIN IMMEDIATE")
+        user = identity(c, cookie)
+        event_id = number(data, "id")
+        uid = user["id"]
+        throttle(c, "checkout" + str(uid), 45, 60)
+        payments.expire(c, now())
+        campus = Campus(c, user)
+        event = campus.item("event", event_id)
+        require(
+            event["status"] == "approved" and event["fee"] > 0 and event["uid"] != uid
+        )
+        order = payments.current(c, event_id, uid)
+        ticket = one(
+            c, "SELECT code FROM tickets WHERE event=? AND uid=?", event_id, uid
+        )
+        if action == "payment_info":
+            require(
+                not ticket or order,
+                "This reservation uses the college payment desk.",
+                409,
+            )
+            return {
+                "title": event["title"],
+                "venue": event["venue"],
+                "starts": event["starts"],
+                "amount": event["fee"] * 100,
+                "currency": "INR",
+                "enabled": bool(GATEWAY),
+                "state": order["state"] if order else "new",
+                "expires": order["expires"] if order else None,
+                "now": now(),
+            }
+        require(GATEWAY, "Razorpay test keys are not configured.", 503)
+        if action == "payment_order":
+            require(event["starts"] > now(), "Registration has closed.", 409)
+            require(
+                not ticket or order,
+                "This seat is already reserved at the college desk.",
+                409,
+            )
+            if not order:
+                # Use the existing registration rules and capacity check.
+                campus.event("register", {"id": event_id})
+                order = payments.reserve(c, event, uid, now())
+                create = True
+            else:
+                require(
+                    order["state"] != "creating",
+                    "Your order is being prepared. Check again shortly.",
+                    409,
+                )
+                require(
+                    order["amount"] == event["fee"] * 100,
+                    "The fee has changed. Please contact the organizer.",
+                    409,
+                )
+                create = False
+        elif action == "payment_verify":
+            order = one(
+                c,
+                "SELECT * FROM payment_orders WHERE event=? AND uid=? AND order_id=?",
+                event_id,
+                uid,
+                field(data, "razorpay_order_id"),
+            )
+            require(order)
+            payment_id = GATEWAY.verify_checkout(order["order_id"], data)
+        if not order:
+            return {"state": "expired"}
+        if order["state"] == "paid":
+            require(action != "payment_verify" or order["payment_id"] == payment_id)
+            return {"state": "paid"}
+        if order["state"] == "review":
+            return {"state": "review"}
+        if action == "payment_sync" and order["state"] == "creating":
+            return {"state": "creating"}
+
+    if action == "payment_order":
+        order_id = (
+            payments.create(c, GATEWAY, order, now) if create else order["order_id"]
+        )
+        # Recheck the session and event after network I/O.
+        with c:
+            c.execute("BEGIN")
+            user = identity(c, cookie)
+            require(user["id"] == uid)
+            fresh = Campus(c, user).item("event", event_id)
+            require(
+                fresh["status"] == "approved"
+                and fresh["starts"] > now()
+                and fresh["fee"] * 100 == order["amount"]
+                and order["expires"] > now(),
+                "Checkout is no longer available.",
+                409,
+            )
+            return {
+                "state": "open",
+                "order_id": order_id,
+                "amount": order["amount"],
+                "currency": "INR",
+                "key": GATEWAY.key,
+                "expires": order["expires"],
+                "now": now(),
+            }
+    payment = (
+        GATEWAY.fetch(payment_id)
+        if action == "payment_verify"
+        else GATEWAY.reconcile(order["order_id"])
+    )
+    return {"state": payments.settle(c, order["order_id"], payment, now())}
+
+
+def process_webhook(order_id, payment_id):
+    with closing(db()) as c:
+        order = one(c, "SELECT * FROM payment_orders WHERE order_id=?", order_id)
+        if not order or order["state"] in ("paid", "review"):
+            return
+        payment = GATEWAY.fetch(payment_id)
+        payments.settle(c, order_id, payment, now())
+
+
+async def payment_webhook(req):
+    # No session cookie is used for a gateway notification. Authenticate the
+    # unmodified bytes with a separate secret before parsing the event.
+    require(DEMO and GATEWAY and GATEWAY.webhook, "Not found.", 404)
+    raw = bytearray()
+    async for chunk in req.stream():
+        raw.extend(chunk)
+        require(len(raw) <= 128000, "Webhook too large.", 413)
+    require(
+        payments.signature_ok(
+            GATEWAY.webhook, raw, req.headers.get("x-razorpay-signature")
+        )
+    )
+    try:
+        message = json.loads(raw)
+        if message["event"] not in ("payment.captured", "order.paid"):
+            return JSONResponse({"ok": True})
+        entity = message["payload"]["payment"]["entity"]
+        oid, pid = entity["order_id"], entity["id"]
+        require(
+            payments.identifier(oid, "order") and payments.identifier(pid, "pay"),
+            "Invalid notification.",
+            400,
+        )
+    except (TypeError, KeyError, ValueError, RecursionError):
+        raise Problem("Invalid notification.", 400)
+    await run_in_threadpool(process_webhook, oid, pid)
+    return JSONResponse({"ok": True})
+
+
+def checkout_page(req):
+    require(DEMO, "Not found.", 404)
+    with closing(db()) as c:
+        user = identity(c, req.cookies.get(COOKIE, ""))
+        event_id = req.path_params["id"]
+        require(event_id <= 2**53 - 1)
+        event = Campus(c, user).item("event", event_id)
+        require(
+            event["status"] == "approved"
+            and event["fee"] > 0
+            and event["uid"] != user["id"]
+        )
+    return FileResponse(ROOT / "web" / "checkout.html")
+
+
 def execute(a, d, ip, cookie):
     with closing(db()) as c:
+        if a in ("payment_info", "payment_order", "payment_verify", "payment_sync"):
+            return JSONResponse(payment_action(c, a, d, cookie))
+        if a in ("state", "register", "confirm", "cancel") and one(
+            c,
+            "SELECT 1 FROM payment_orders WHERE state IN ('creating','open') AND expires<=?",
+            now(),
+        ):
+            with c:
+                c.execute("BEGIN IMMEDIATE")
+                identity(c, cookie)
+                payments.expire(c, now())
         attachment = None
         if a == "note" and d.get("pdf"):
             p = identity(c, cookie)
@@ -932,12 +1132,14 @@ app = Starlette(
     routes=[
         Route("/", landing),
         Route("/app", index),
+        Route("/checkout/{id:int}", checkout_page),
+        Route("/webhooks/razorpay", payment_webhook, methods=["POST"]),
         Route("/mode", config),
         Route("/api/{action}", api, methods=["POST"]),
         Route("/pdf/{id:int}", pdf),
         Mount("/static", StaticFiles(directory=ROOT / "web")),
     ],
-    exception_handlers={Problem: handler},
+    exception_handlers={Problem: handler, payments.PaymentError: handler},
 )
 
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -958,6 +1160,14 @@ async def secure(req, next_handler):
             "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
         }
     )
+    # The third-party SDK is allowed on the dedicated checkout document only.
+    if GATEWAY and req.url.path.startswith("/checkout/") and res.status_code == 200:
+        res.headers["Content-Security-Policy"] += (
+            "; script-src 'self' https://checkout.razorpay.com"
+            "; frame-src https://*.razorpay.com"
+            "; connect-src 'self' https://*.razorpay.com"
+            "; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.razorpay.com"
+        )
     if not DEMO:
         res.headers["Strict-Transport-Security"] = "max-age=31536000"
     return res

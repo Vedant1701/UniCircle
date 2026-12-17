@@ -4,7 +4,7 @@ The application ran locally with Python 3.12, a fresh virtual environment, SQLit
 
 | Area | Result | Evidence |
 | --- | --- | --- |
-| Automated suite | 20 passed | Eighteen application tests and two live-mode configuration tests |
+| Automated suite | 34 passed | Eighteen application tests, two live-mode configuration tests and fourteen payment tests |
 | Enrollment | Passed | Unknown, mismatched, inactive and expired identities denied. Import checks the university and exact domain. An invalid import rolls back. |
 | Authentication | Passed | Codes expire, rotation invalidates previous codes, five failed attempts exhaust a challenge, replay fails and request limits apply. |
 | Authorization | Passed | Guest actions denied. Revocation, session expiry, logout, origin checks, ownership, college, cohort and university restrictions exercised. |
@@ -17,6 +17,15 @@ The application ran locally with Python 3.12, a fresh virtual environment, SQLit
 | QR | Passed | An independent jsQR decoder read the rendered ticket image and returned its issued value. The browser test enters the ticket code for attendance. |
 | Live-mode wiring | Passed with simulated transport | Imported a disposable CSV roster and checked the SMTP recipient, cookie attributes and live isolation. Unconfigured server startup refused. |
 
+## Razorpay test checkout
+
+The provider responses and Checkout script were simulated. No Razorpay credentials were available and no payment was sent. The browser ran the application's real checkout page, session, server and SQLite code, using a fixture on each side of the provider boundary.
+
+- Verified the ₹150 workshop preview without keys and the corresponding 15,000-paise order amount with simulated credentials. Checked that the interactive Python launcher hides its secret and rejects a non-test key ID.
+- Verified registration scope, denial of guest access, a competing last-seat attempt, double clicks, server-side amounts, mismatched order and payment IDs, invalid signatures, rejected amounts, currency, refund fields and revoked access.
+- Tested failed orders and retries, close and resume, authorization pending capture, status lookup after a lost response, an expired hold, withdrawal during checkout, a duplicate signed notification and a notification arriving concurrently with a browser callback. The ticket code remained single-use.
+- The checkout was checked at 320, 390, 768 and 1280 CSS pixels. The provider-hosted payment form, real sandbox transactions and external webhook delivery still need an authorized test environment. Live online payments and refunds are disabled.
+
 ## Changes verified in this release
 
 - Reproduced the old “Check starts.” response with missing and past timestamps. The same request succeeded with a valid future timestamp. The screenshot does not include the original date, so its precise value is unknown.
@@ -24,7 +33,7 @@ The application ran locally with Python 3.12, a fresh virtual environment, SQLit
 - Confirmed that the authenticated roster identity controls access even when the request names a different college. The campus endpoint excludes network posts and pending proposals. Approved activities become visible to the correct audience, and a lapsed proposal cannot be approved.
 - Verified **My events** for submissions, approval, rejection and ticket release. Tested the ticket from the same page as the 3D model. The QR code draws in its own dialog. Verified organizer and attendee opened the same named event room in a multi-event calendar.
 - Upgraded a disposable database without an event category column twice. The ticket code and record counts remained stable. Demo fixtures are separate from live enrollment.
-- Split the dashboard queries by section and batched comment and attendance reads. In the fresh demo, the signed-in Community response was 1,941 bytes versus 5,471 bytes for the combined state of that same account, a 65% reduction in uncompressed JSON bytes. This comparison measures one fixture and does not estimate production latency.
+- Split the dashboard queries by section and batched comment and attendance reads. In the fresh demo, the signed-in Community response was 2,104 bytes versus 5,920 bytes for the combined state of that same account, a 65% reduction in uncompressed JSON bytes. This comparison measures one fixture and does not estimate production latency.
 
 ## Limits of the evidence
 
@@ -53,9 +62,23 @@ test_schema_upgrade_preserves_tickets_and_demo (test_app.TestCampus.test_schema_
 test_scoped_dashboard_payloads (test_app.TestCampus.test_scoped_dashboard_payloads) ... ok
 test_live_flow (test_live.TestLive.test_live_flow) ... ok
 test_refuses_unconfigured_start (test_live.TestLive.test_refuses_unconfigured_start) ... ok
+test_amount_currency_refund_and_id_mismatch (test_payments.PaymentTests.test_amount_currency_refund_and_id_mismatch) ... ok
+test_callback_integrity_and_ownership (test_payments.PaymentTests.test_callback_integrity_and_ownership) ... ok
+test_credential_guards_and_preview (test_payments.PaymentTests.test_credential_guards_and_preview) ... ok
+test_double_click_last_seat_and_network_lock (test_payments.PaymentTests.test_double_click_last_seat_and_network_lock) ... ok
+test_gateway_failure_releases_hold_and_retry_is_safe (test_payments.PaymentTests.test_gateway_failure_releases_hold_and_retry_is_safe) ... ok
+test_https_contract_and_error_redaction (test_payments.PaymentTests.test_https_contract_and_error_redaction) ... ok
+test_inconsistent_create_response_frees_seat (test_payments.PaymentTests.test_inconsistent_create_response_frees_seat) ... ok
+test_late_capture_cannot_claim_new_seat (test_payments.PaymentTests.test_late_capture_cannot_claim_new_seat) ... ok
+test_recovery_after_authorization_or_dismissal (test_payments.PaymentTests.test_recovery_after_authorization_or_dismissal) ... ok
+test_revoked_student_not_fulfilled (test_payments.PaymentTests.test_revoked_student_not_fulfilled) ... ok
+test_scope_and_reservation_boundaries (test_payments.PaymentTests.test_scope_and_reservation_boundaries) ... ok
+test_server_amount_and_single_ticket (test_payments.PaymentTests.test_server_amount_and_single_ticket) ... ok
+test_webhook_signature_replay_and_race (test_payments.PaymentTests.test_webhook_signature_replay_and_race) ... ok
+test_withdrawn_event_during_checkout (test_payments.PaymentTests.test_withdrawn_event_during_checkout) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 3.818s
+Ran 34 tests in 4.343s
 
 OK
 College-only feeds, events, search, categories, cancellation, mobile layouts and agenda passed
@@ -65,6 +88,8 @@ Offline fee confirmation and ticket release passed
 Default mobile proposal, rejection, vote changes, moderation and blocking passed
 Proposal, review, registration, QR ticket, check-in, room and logout passed
 Browser checks passed
+Independent QR decode matches the issued ticket.
+Checkout, dismissal, resume, retry, delayed capture, My events and demo QR passed
 ~~~
 
 ## 3D redesign verification

@@ -229,6 +229,15 @@ def test(p, proc, tmp):
     print("Feed, vote, comment, invitations and two-way messages passed", flush=True)
     nav(t, "Events")
     picture(t, "events")
+    preview = t.locator(".eventCard").filter(has_text="Studio sessions")
+    preview.get_by_text("Preview checkout").click()
+    wait(t, "Checkout preview")
+    expect(t.locator("#fee")).to_contain_text("150")
+    expect(t.locator("#pay")).to_be_hidden()
+    expect(t.locator("script[src*=razorpay]")).to_have_count(0)
+    picture(t, "checkout-preview")
+    t.locator("#retry").click()
+    preview.get_by_text("Preview checkout").wait_for()
     click(t, "Propose event")
     fill(t, "title", "Math marathon")
     fill(t, "venue", "Hall B")
@@ -388,7 +397,15 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         proc = subprocess.Popen(
             [sys.executable, "-u", "demo.py"],
-            env={**os.environ, "UC_DATA": tmp, "PYTHONUTF8": "1"},
+            env={
+                **{
+                    k: v
+                    for k, v in os.environ.items()
+                    if not k.startswith("UC_RAZORPAY_")
+                },
+                "UC_DATA": tmp,
+                "PYTHONUTF8": "1",
+            },
             stdout=subprocess.PIPE,
             text=True,
             encoding="utf8",
